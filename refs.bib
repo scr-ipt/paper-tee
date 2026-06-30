@@ -1,0 +1,552 @@
+% ==========================================================
+%  Core Competitors & Revocation
+% ==========================================================
+
+@inproceedings{Li2024Make,
+  title={Make Revocation Cheaper: Hardware-Based Revocable Attribute-Based Encryption},
+  author={Li, Xiaoguo and Yang, Guomin and Xiang, Tao and Xu, Shengmin and Zhao, Bowen and Pang, HweeHwa and Deng, Robert H.},
+  booktitle={2024 IEEE Symposium on Security and Privacy (SP)},
+  pages={3109--3127},
+  year={2024},
+  doi={10.1109/SP54263.2024.00185},
+  note={Gradient 1: Top-tier venue (S\&P'24), benchmark scheme for hardware-assisted revocation.}
+}
+
+@ARTICLE{RevokAll2025,
+  author={Chang, Shuaishuai and Ma, Hui and Ning, Jianting and Li, Yuzhe and Su, Lin and Li, Bo and Wang, Weiping},
+  journal={IEEE Transactions on Information Forensics and Security}, 
+  title={RevokAll: Hardware-Assisted Revocable Data Sharing Framework for Full Data Traffic With Rapid Deployment in Cloud-Edge}, 
+  year={2025},
+  volume={20},
+  number={},
+  pages={6854-6867},
+  abstract={Secure cloud-edge data sharing has been researched recently to provide high quality on-demand data service. Attribute-based encryption (ABE) is a promising solution that achieves data confidentiality and flexible access control simultaneously. But three major issues remain when adapting ABE in cloud-edge, namely reliable user revocation, high performance on devices, and trust issues of public cloud. First, existing direct user revocation mechanisms focus on preventing a revoked user from decrypting header ciphertexts even when key exposure occurs, but ignore the payload security. Second, how to conveniently apply deployment on diverse platforms and run programs on resource-constrained devices with high efficiency is a challenge. Finally, no universal guarantee of cloud computation and management tasks, thus lazy or malicious cloud may not follow the protocol and perform improper actions on purpose. In this work, we propose a Hardware-Assisted Hybrid Fully Outsourced Revocable Attribute-Based Proxy Re-Encryption (H2O-RABPRE) scheme that supports reliable user revocation for full data traffic and hardware-assisted fully outsourced computation. Moreover, we design a hardware-assisted data-sharing framework with rapid deployment for cloud-edge, which integrates the developed SGX-MCL to protect outsourced tasks executed by cloud/edge devices against malicious behaviors and utilizes the enhanced WebAssembly runtime, WasmCrypto, a unified deployment approach for IoT devices with near-native performance. We implement the scheme on an SGX cloud server, a laptop, a Raspberry Pi, and an ESP32 board, and the results indicate that the proposed scheme is practical.},
+  keywords={Cloud computing;Internet of Things;Encryption;Performance evaluation;Access control;Reliability;Runtime;Servers;Protocols;Browsers;Cloud-edge computing;data sharing;user revocation;WebAssembly runtime;trusted execution environment},
+  doi={10.1109/TIFS.2025.3583490},
+  ISSN={1556-6021},
+  month={},
+  note={Gradient 1: Top journal (TIFS'25), focuses on rapid-deployment revocation in cloud-edge scenarios.}
+}
+
+
+@article{SSIDB2024,
+  author={Wang, Sixiang and Huo, Dongdong and Zhang, Hailong and Wang, Yu and Li, Chuang and Wang, Yu and Shao, Fei},
+  booktitle={2024 IEEE International Symposium on Parallel and Distributed Processing with Applications (ISPA)}, 
+  title={SSIDB: Secure Sharing of IoT Data on Blockchain with CP-ABE and Trusted Environment Assistance}, 
+  year={2024},
+  volume={},
+  number={},
+  pages={2022-2029},
+  keywords={Privacy;Data privacy;Distributed processing;Data integrity;Memory;Resists;Blockchains;Encryption;Security;Internet of Things;blockchain;trusted execution environment;CP-ABE;policy update;attribute revocation},
+  doi={10.1109/ISPA63168.2024.00276},
+  note={Gradient 1: Core starting point B, provides revocation inspiration based on TEE memory deletion.}
+}
+
+% ==========================================================
+% Lattice-based & PQC in TEE
+% ==========================================================
+@INPROCEEDINGS{KEM_TEE_2025,
+  author={Goes, Cristiano and Sousa, Janislley and Neto, João Bezerra and Andrade, Ewerton},
+  booktitle={2025 IEEE International Conference on Consumer Electronics (ICCE)}, 
+  title={Key-Encapsulation Mechanisms Embedded in Trusted Execution Environment: An Evaluation}, 
+  year={2025},
+  volume={},
+  number={},
+  pages={1-6},
+  abstract={As quantum-safe algorithms are increasingly implemented in security protocols used in current and emerging digital services, there is a corresponding need to map the current state of security protocols and their preparedness for the post-quantum era. This study analyzes current security recommendations and the support of Post-Quantum Cryptography (PQC) in widely used Trusted Execution Environments (TEE). We present a performance evaluation of recently selected PQC Key Encapsulation Mechanisms (KEM) algorithms by the National Institute of Standards and Technology (NIST), which were embedded in the OP-TEE platform. We discuss how the incoming post-quantum KEM mechanisms impacts on mobile devices applications, focusing on integrating these algorithms within TEEs implemented on ARM's Trustzone. As result, Kyber shows up as the best alternative for RSA on this migration process with reasonable time consumption, CPU overhead, memory consumption, and security levels.},
+  keywords={Encapsulation;Performance evaluation;Protocols;Memory management;Focusing;NIST;Mobile handsets;Cryptography;Consumer electronics;Key Encapsulation Mechanism;Post-Quantum Cryptography;Trusted Execution Environment;ARM TrustZone},
+  doi={10.1109/ICCE63647.2025.10929991},
+  ISSN={2158-4001},
+  month={Jan},
+  note={Gradient 2: ICCE'25, evaluates memory/CPU overhead of PQC algorithms (e.g., Kyber) in TEE.}
+  }
+
+
+@ARTICLE{PQC_FL_2025,
+  author={Zhang, Wenfang and Wei, Jiangfeng and Khan, Muhammad Khurram},
+  journal={IEEE Transactions on Consumer Electronics}, 
+  title={{{PQC}}-Enhanced Privacy-Preserving Federated Learning for Edge-Based {{IoT}} Ecosystems}, 
+  year={2025},
+  volume={71},
+  number={4},
+  pages={11171-11182},
+  abstract={With the emergence of quantum computing, traditional cryptographic methods face significant threats, making it increasingly challenging to ensure data privacy and integrity. How to design a secure and efficient federated learning (FL) algorithm against quantum attacks for edge-based IoT ecosystems is a valuable problem. To address this challenge, this paper proposes a novel FL privacy preservation scheme that fuses trusted execution environment (TEE) and lattice cipher. The scheme generates a joint seed and clients seeds through TEE, using a lattice-based key encapsulation protocol, and symmetric authentication encryption, to realize a secure channel establishment and seed distribution mechanism between client and server, by which the seeds are distributed to the participants securely, and then fed into a lattice-based homomorphic pseudorandom sequence generator to generate masks for encrypting the model gradients. This combination ensures strong privacy preservation and efficient aggregation of model updates under semi-honest adversary models. Experimental results show that this scheme outperforms existing methods in terms of resistance to quantum attacks, communication efficiency and computational overhead, while enhancing the dropout robustness, making it suitable for resource-constrained IoT environments.},
+  keywords={Servers;Federated learning;Cryptography;Training;Noise;Homomorphic encryption;Data privacy;Data models;Computational modeling;Accuracy;Post-quantum;privacy-preserving;federated learning;homomorphic encryption},
+  doi={10.1109/TCE.2025.3601395},
+  ISSN={1558-4127},
+  month={Nov},
+  note={Gradient 2: TCE'25, demonstrates the necessity of transitioning edge IoT to post-quantum cryptography.}
+  }
+
+
+% ==========================================================
+% PRE & Architecture
+% ==========================================================
+
+@ARTICLE{hPRESS2021,
+  author={Zhang, Fan and Liang, Ziyuan and Zuo, Cong and Shao, Jun and Ning, Jianting and Sun, Jun and Liu, Joseph K. and Bao, Yibao},
+  journal={IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems}, 
+  title={{{hPRESS}}: A Hardware-Enhanced Proxy Re-Encryption Scheme Using Secure Enclave}, 
+  year={2021},
+  volume={40},
+  number={6},
+  pages={1144-1157},
+  abstract={Proxy re-encryption (PRE) allows a proxy to transform one ciphertext to another under different encryption keys while keeping the underlying plaintext secret. Because of the ciphertext transformability of PRE, there are many potential private communicating applications of this feature. However, existing PRE schemes are not as full-fledged as expected. The lack of necessary features makes them hard to apply in real-world scenarios. So far, there does not exist a unidirectional multihop PRE scheme with constant decryption efficiency and constant ciphertext size without extensions. Impractical performance and weak scalability also hinder PRE from most real-world applications. In this work, we present a new PRE scheme with secure hardware enclave named hPRESS (hardware-enhanced PRE scheme using secure enclave). To the best of our knowledge, hPRESS is the first unidirectional multihop PRE scheme which achieves both constant decryption efficiency and constant ciphertext size without extensions. A detailed security analysis demonstrates that our proposal is CCA secure based on the security of the underlying encryption schemes and the secure enclave. We also implement a prototype based on Intel SGX, one of the most popular secure enclave techniques in recent years, and evaluate its performance. The experimental results show that, compared with previous PRE schemes, our hPRESS is almost one order of magnitude faster in terms of the decryption and transformation.},
+  keywords={Encryption;Public key;Scalability;Electronic mail;Licenses;Intel SGX;proxy re-encryption (PRE);secure enclave;trusted computing},
+  doi={10.1109/TCAD.2020.3022841},
+  ISSN={1937-4151},
+  month={June},
+  note={Gradient 3: CCF-A, classic architecture reference for proxy re-encryption using SGX.}
+  }
+
+
+@INPROCEEDINGS{IBBE_SGX_2018,
+  author={Contiu, Stefan and Pires, Rafael and Vaucher, Sébastien and Pasin, Marcelo and Felber, Pascal and Réveillère, Laurent},
+  booktitle={2018 48th Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN)}, 
+  title={{{IBBE-SGX}}: Cryptographic Group Access Control Using Trusted Execution Environments}, 
+  year={2018},
+  volume={},
+  number={},
+  pages={207-218},
+  abstract={While many cloud storage systems allow users to protect their data by making use of encryption, only few support collaborative editing on that data. A major challenge for enabling such collaboration is the need to enforce cryptographic access control policies in a secure and efficient manner. In this paper, we introduce IBBE-SGX, a new cryptographic access control extension that is efficient both in terms of computation and storage even when processing large and dynamic workloads of membership operations, while at the same time offering zero knowledge guarantees. IBBE-SGX builds upon Identity-Based Broadcasting Encryption (IBBE). We address IBBE's impracticality for cloud deployments by exploiting Intel Software Guard Extensions (SGX) to derive cuts in the computational complexity. Moreover, we propose a group partitioning mechanism such that the computational cost of membership update is bound to a fixed constant partition size rather than the size of the whole group. We have implemented and evaluated our new access control extension. Results highlight that IBBE-SGX performs membership changes 1.2 orders of magnitude faster than the traditional approach of Hybrid Encryption (HE), producing group metadata that are 6 orders of magnitude smaller than HE, while at the same time offering zero knowledge guarantees.},
+  keywords={Cloud computing;Access control;Encryption;Public key;Metadata;Computational complexity;Access Control;TEE;SGX},
+  doi={10.1109/DSN.2018.00032},
+  ISSN={2158-3927},
+  month={June},
+  note={Gradient 3: DSN'18, early reference for encapsulating cryptographic operations into enclaves.}
+  }
+
+
+@INPROCEEDINGS{TABE2024,
+  author={Chang, Shuaishuai and Li, Yuzhe and Zhang, Jinchao and Li, Bo},
+  booktitle={2024 IEEE 23rd International Conference on Trust, Security and Privacy in Computing and Communications (TrustCom)}, 
+  title={{{T-ABE}}: A practical {{ABE}} scheme to provide trustworthy key hosting on untrustworthy cloud}, 
+  year={2024},
+  volume={},
+  number={},
+  pages={960-967},
+  abstract={Attribute-based encryption (ABE) is a highly promising mechanism for secure fine-grained access control over encrypted data, particularly in cloud storage applications. However, the integration of built-in key escrow and susceptibility to key exfiltration poses a prevalent challenge during the implementation of ABE. In this paper, we present a novel ABE scheme called T-ABE to address the above challenges. Specifically, T-ABE utilizes a Trusted Execution Environment (i.e. Intel SGX) to provide a precise security guarantee for the entire process, from establishing trust between users and ABE services to key generation and management, ensuring that the entire scheme can provide users with secure and reliable ABE key hosting services even when deployed in untrustworthy cloud service providers. Through comprehensive security analysis and experimental demonstration, we have demonstrated the advantages of T-ABE in practical applications. We are confident that this new scheme has the potential to effectively tackle the outsourced key escrow challenges encountered by ABE.},
+  keywords={Access control;Cloud computing;Trusted computing;Privacy;Protocols;Software;Encryption;Reliability;Trusted computing platform;Attribute-Based Encryption;Outsourced Key Management;Trusted software and applications},
+  doi={10.1109/TrustCom63139.2024.00139},
+  ISSN={2324-9013},
+  month={Dec},
+  note={Gradient 3: Studies TEE-based key escrow on untrusted cloud platforms.}
+}
+
+
+% ==========================================================
+% High-level Scenarios & Packaging
+% ==========================================================
+
+@article{IoMT2026,
+  author={Ahmed, Farooq and Zhou, Teng and Mahmood, Jabar and Alzahrani, Bander A. and Ashraf Chaudhry, Shehzad},
+  journal={IEEE Transactions on Consumer Electronics}, 
+  title={A Privacy-Preserving Consumer-Centric IoMT Framework Using TEE-Enabled Federated Learning, CP-ABE, and Blockchain}, 
+  year={2026},
+  volume={72},
+  number={2},
+  pages={4717-4728},
+  abstract={The rapid expansion of the Internet of Medical Things (IoMT) has transformed healthcare delivery by enabling real-time monitoring, advanced diagnostics, and efficient data sharing. However, current systems in large-scale, decentralized environments face significant challenges in privacy, security, trust, and interoperability. This paper presents a Federated Learning framework for a consumer-centric IoMT system that provides secure, resilient data exchange against AI-enabled attacks through privacy-preserving learning, decentralized authentication, and hardware-based trust. It integrates trusted execution environments (TEEs), blockchain-based trust management, and ciphertext-policy attribute-based encryption (CP-ABE) to enable secure collaboration without exposing raw data. We provide a security proof in the Real-or-Random (RoR) model and conduct a comprehensive performance analysis covering computation, communication, storage, smart contract processing, and throughput. Experimental results show a 40% reduction in authentication latency, a 27% decrease in computational overhead, a 98% drop in energy use, and a 35% increase in throughput compared to existing schemes. These findings demonstrate that the proposed framework offers high scalability, robust security, and privacy protection, making it ideal for the next-generation healthcare ecosystem.},
+  keywords={Security;Medical services;Blockchains;Mathematical models;Access control;Smart contracts;Real-time systems;Federated learning;Cryptography;Costs;Security;healthcare;Internet of Medical Things;blockchain;federated learning;smart contract},
+  doi={10.1109/TCE.2026.3661887},
+  ISSN={1558-4127},
+  month={May},
+  note={Gradient 4: Core starting point A, provides IoMT scenario and federated learning packaging template.}
+}
+
+@ARTICLE{FACOS2024,
+  author={Liu, Chao and Hou, Cankun and Jiang, Tianyu and Ning, Jianting and Qiao, Hui and Wu, Yusen},
+  journal={IEEE Transactions on Information Forensics and Security}, 
+  title={FACOS: Enabling Privacy Protection Through Fine-Grained Access Control With On-Chain and Off-Chain System}, 
+  year={2024},
+  volume={19},
+  number={},
+  pages={7060-7074},
+  abstract={Data-driven landscape across finance, government, and healthcare, the continuous generation of information demands robust solutions for secure storage, efficient dissemination, and fine-grained access control. Blockchain technology emerges as a significant tool, offering decentralized storage while upholding the tenets of data security and accessibility. However, on-chain and off-chain strategies are still confronted with issues such as untrusted off-chain data storage, absence of data ownership, limited access control policy for clients, and a deficiency in data privacy and auditability. To solve these challenges, we propose a permissioned blockchain-based privacy-preserving fine-grained access control on-chain and off-chain system, namely FACOS. We applied three fine-grained access control solutions and comprehensively analyzed them in different aspects, which provides an intuitive perspective for system designers and clients to choose the appropriate access control method for their systems. Compared to similar work that only stores encrypted data in centralized or non-fault-tolerant IPFS systems, we enhanced off-chain data storage security and robustness by utilizing a highly efficient and secure asynchronous Byzantine fault tolerance (BFT) protocol in the off-chain environment. As each of the clients needs to be verified and authorized before accessing the data, we involved the Trusted Execution Environment (TEE)-based solution to verify the credentials of clients. Additionally, our evaluation results demonstrated that our system (https://github.com/cliu717/AsynchronousStorage) offers better scalability and practicality than other state-of-the-art designs. We deployed our system on Alibaba Cloud and Tencent Cloud and conducted multiple evaluations. The results indicate that it takes about 2.79 seconds for a client to execute the protocol for uploading and about 0.96 seconds for downloading. Compared to other decentralized systems, our system exhibits efficient latency for both download and upload operations.},
+  keywords={Access control;Blockchains;Encryption;Security;Data privacy;Memory;Government;Blockchain;privacy and security;data sharing;fault tolerance;fine-grained access control},
+  doi={10.1109/TIFS.2024.3427311},
+  ISSN={1556-6021},
+  month={},
+  note={Gradient 4: TIFS'24, studies decoupled architecture for on-chain policy and off-chain data.}
+  }
+
+
+
+@ARTICLE{ESMAC2023,
+  author={Liu, Dan and Yan, Zheng and Ding, Wenxiu and Cai, Yuxuan and Chen, Yaxing and Wan, Zhiguo},
+  journal={IEEE Transactions on Dependable and Secure Computing}, 
+  title={ESMAC: Efficient and Secure Multi-Owner Access Control With TEE in Multi-Level Data Processing}, 
+  year={2023},
+  volume={20},
+  number={5},
+  pages={4052-4069},
+  abstract={Traditional data access control schemes only prevent unauthorized access to private data with a single owner. They are not suitable for application in a Multi-Level Data Processing (MLDP) scenario, where data are processed by a series of parties who also insert new data. Hence, the accumulated dataset should be protected through access control handled by hierarchically-structured parties who are at least partial data owners in MLDP. Existing multi-owner access control schemes mainly focus on controlling access to co-owned data of multiple entities with the equal ownership, but seldom investigates how to apply access control in MLDP. In this paper, we base the off-the-shelf Trusted Execution Environment (TEE), Intel SGX, to propose an Efficient and Secure Multi-owner Access Control scheme (ESMAC) for access authorization in MLDP. Moreover, to prevent unauthorized data disclosure by non-root data owners aiming to gain extra profits, we further introduce undercover polices to supervise their behaviors. Specifically, we design a data protection scheme based on game theory to decide the payoffs and punishments of honest and dishonest data owners, which motivates data owners to behave honestly when claiming ownership over data. Through comprehensive security analysis and performance evaluation, we demonstrate ESMAC's security and effectiveness.},
+  keywords={Process control;Context;Authorization;Privacy;Hospitals;Social networking (online);Game theory;SGX;cloud computing;multi-owner access control;multi-level data processing;game theory},
+  doi={10.1109/TDSC.2022.3215977},
+  ISSN={1941-0018},
+  month={Sep.},
+  }
+
+@ARTICLE{VDDPI2026,
+  author={Tokuda, Shota and Kakei, Shohei and Shiraishi, Yoshiaki and Saito, Shoichi},
+  journal={IEEE Transactions on Dependable and Secure Computing}, 
+  title={VDDPI: Verifiable Decentralized Data Processing Infrastructure for Data Usage Control and Confidential Data Processing}, 
+  year={2026},
+  volume={23},
+  number={3},
+  pages={6068-6084},
+  abstract={The utilization of personal data can create new insights. On the other hand, data providers have concerns about unauthorized acquisition and misuse of provided data. We propose a decentralized data processing infrastructure, named VDDPI, that enables data providers to verify data processing implemented by data consumers. VDDPI manages information on data processing apps using distributed ledger technology, and data providers can obtain this information and check whether the provided data will be disclosed or not before providing data. Furthermore, by running the app using trusted execution environments (TEEs), the integrity of the app and the confidentiality of the data provided are ensured. Expanding beyond data processing verification, VDDPI provides decentralized data usage control, allowing continuous control over the number of uses, location, date and time of use. We evaluated whether VDDPI meets security requirements derived from STRIDE and performed formal verification using ProVerif. In addition, we implemented a prototype using Intel SGX and Hyperledger Fabric and compared its performance with related work. The results of the performance evaluation confirmed that the data processing time was approximately equivalent to related work.},
+  keywords={Data processing;Data models;Security;Codes;Distributed ledger;Disasters;Prototypes;Performance evaluation;Formal verification;COVID-19;Data utilization;data usage control;distributed ledger technology;formal verification;trusted execution environment (TEE)},
+  doi={10.1109/TDSC.2026.3658309},
+  ISSN={1941-0018},
+  month={May},}
+
+
+@ARTICLE{AACS2025,
+  author={Wei, Wei and Qi, Saiyu and Yang, Xu and Zhao, Wenjia and Gu, Jun and Saleem, Kashif and Qi, Yong},
+  journal={IEEE Transactions on Vehicular Technology}, 
+  title={AACS: A Secure Attribute Based Data Access Control for Cloud-Aided Internet of Vehicles Using SGX}, 
+  year={2025},
+  volume={74},
+  number={2},
+  pages={2032-2047},
+  abstract={Internet of Vehicles (IoV) is a promising technology to equip transportation management systems with digitalized ability. The deployed IoV devices allow traffic participants to generate and analyze the traffic information such as driving status and road condition. They can further share the collected traffic data through the centralized cloud service to improve road operation efficiency, safety and reduce economic losses. Storing sensitive traffic data in an untrusted cloud server, however, raises the requirement of data access control to protect valuable business issues. Unfortunately, using pure cryptographic access control schemes for traffic data faces several limitations. In this paper, we first develop a pure cryptographic construction to enforce attribute-based access control (ABAC) model in untrusted cloud for IoV system based on ciphertext policy-attribute based encryption (CP-ABE) and explore three limitations of it. By studying ABAC in the context of CP-ABE, we can effectively lower-bound the costs that would be incurred when using more advanced and more expensive predicate encryption schemes. We then propose a new attribute based access control system (AACS) for cloud-aided IoV system to overcome the barriers of CP-ABE by using trusted hardware (Intel Software Guard Extensions (SGX)). AACS uses a secure data division framework to achieve a small Trusted Computing Base (TCB) and integrates SGX with several cryptographic protocols as well as optimization techniques. We comprehensively evaluate AACS to show the design advantages of it.},
+  keywords={Access control;Data models;Encryption;Cryptography;Cloud computing;Software;Hardware;Iov;attributed based access control;cloud},
+  doi={10.1109/TVT.2024.3398062},
+  ISSN={1939-9359},
+  month={Feb},
+  note={Gradient 4: Reference for IoV scenario packaging.}
+}
+
+%格基ABE开销
+@ARTICLE{Survey2024,
+  author={Sravya, Gudipati and Kumar, Pasupuleti Syam and Padmavathy, R.},
+  journal={IEEE Transactions on Services Computing}, 
+  title={Survey of Post-Quantum Lattice-Based Ciphertext-Policy Attribute-Based Encryption Schemes for Cloud Storage: Taxonomy, Open Issues, and Future Directions}, 
+  year={2024},
+  volume={17},
+  number={6},
+  pages={4540-4557},
+  keywords={Vectors;Lattices;Cryptography;Cloud computing;Taxonomy;Security;Encryption;Polynomials;Access control;Quantum computing;Access control;CP-ABE;cloud storage;LWE;lattice;post-quantum;R-LWE},
+  doi={10.1109/TSC.2024.3479930}}
+
+@ARTICLE{RLABE,
+  author={Zhao, Siyu and Jiang, Rui and Bhargava, Bharat},
+  journal={IEEE Transactions on Services Computing}, 
+  title={{{RL-ABE}}: A Revocable Lattice Attribute Based Encryption Scheme Based on {{R-LWE}} Problem in Cloud Storage}, 
+  year={2022},
+  volume={15},
+  number={2},
+  pages={1026-1035},
+  keywords={Lattices;Encryption;Resists;Cloud computing;Access control;Permission;Ciphertext-policy attribute-based encryption;attribute revocation;lattice-based cryptosystem;ring learning with error problem},
+  doi={10.1109/TSC.2020.2973256}}
+
+@ARTICLE{PULABE2024,
+  author={Yang, Mengxue and Wang, Huaqun and Wan, Zhiguo},
+  journal={IEEE Transactions on Services Computing}, 
+  title={{{PUL-ABE}}: An Efficient and Quantum-Resistant {{CP-ABE}} With Policy Update in Cloud Storage}, 
+  year={2024},
+  volume={17},
+  number={3},
+  pages={1126-1139},
+  keywords={Cryptography;Servers;Security;Lattices;Medical diagnostic imaging;Cloud computing;Access control;Lattice;learn with errors;attribute-based encryption;access policy update},
+  doi={10.1109/TSC.2023.3321378}}
+
+@ARTICLE{RLPABE2025,
+  author={Yang, Mengxue and Wang, Huaqun and He, Debiao and Dong, Jiankuo},
+  journal={IEEE Transactions on Information Forensics and Security}, 
+  title={{{RLP-ABE}}: Puncturable {{CP-ABE}} for Efficient User Revocation From Lattices in Cloud Storage}, 
+  year={2025},
+  volume={20},
+  number={},
+  pages={10219-10230},
+  keywords={Lattices;Vectors;Security;Encryption;Zinc;Cryptography;Cloud computing;Servers;Random variables;Gaussian distribution;Puncturable encryption;attribute-based encryption;lattice;user revocation},
+  doi={10.1109/TIFS.2025.3613055}}
+
+@ARTICLE{puncturable2024,
+  author={Yang, Mengxue and Wang, Huaqun and He, Debiao},
+  journal={IEEE Transactions on Information Forensics and Security}, 
+  title={Puncturable Attribute-Based Encryption From Lattices for Classified Document Sharing}, 
+  year={2024},
+  volume={19},
+  number={},
+  pages={4028-4042},
+  keywords={Encryption;Receivers;Security;Cryptography;Lattices;Government;Decision making;Attribute-based encryption;puncturable encryption;lattice;data sharing},
+  doi={10.1109/TIFS.2024.3374262}}
+
+@ARTICLE{PMABE2025,
+  author={Yang, Mengxue and Wang, Huaqun and He, Debiao},
+  journal={IEEE Transactions on Dependable and Secure Computing}, 
+  title={{{PM-ABE}}: Puncturable Bilateral Fine-Grained Access Control From Lattices for Secret Sharing}, 
+  year={2025},
+  volume={22},
+  number={2},
+  pages={1210-1223},
+  keywords={Receivers;Encryption;Access control;Security;Lattices;Law enforcement;Servers;Attribute-Based encryption;lattice;matchmaking encryption;puncturable encryption},
+  doi={10.1109/TDSC.2024.3431035}}
+
+@ARTICLE{keypolicy2024,
+  author={Luo, Fucai and Wang, Haiyan and Yan, Xingfu and Wu, Jiahui},
+  journal={IEEE Transactions on Information Forensics and Security}, 
+  title={Key-Policy Attribute-Based Encryption With Switchable Attributes for Fine-Grained Access Control of Encrypted Data}, 
+  year={2024},
+  volume={19},
+  number={},
+  pages={7245-7258},
+  keywords={Quantum computing;Switches;Encryption;Permission;Urban areas;Resistance;Hospitals;Fine-grained access control;key-policy attribute-based encryption (KP-ABE);lattice-based crypto-graphy;user revocation/addition},
+  doi={10.1109/TIFS.2024.3432279}}
+
+@ARTICLE{multiauthority2025,
+  author={Liu, Yilong and Xu, Shengwei and Yue, Ziyan},
+  journal={IEEE Internet of Things Journal}, 
+  title={A Multiauthority {{CP-ABE}} Scheme With Fully Outsourced Computation and Direct Attribute Revocation Based on the {{R-LWE}} Problem in Edge Computing}, 
+  year={2025},
+  volume={12},
+  number={24},
+  pages={52488-52504},
+  keywords={Edge computing;Computational efficiency;Servers;Logic gates;Internet of Things;Access control;Encryption;Cloud computing;Resistance;Computer architecture;Ciphertext policy attribute-based encryption (CP-ABE) scheme;direct attribute revocation;fully outsourced computation;multiauthority management;ring learning with error (R-LWE) problem},
+  doi={10.1109/JIOT.2025.3610458}}
+
+%理论会议-开销
+@INPROCEEDINGS{ABE2023,
+  author={Cini, Valerio and Wee, Hoeteck},
+  booktitle={2023 IEEE 64th Annual Symposium on Foundations of Computer Science (FOCS)}, 
+  title={ABE for Circuits with poly ($\lambda$) -sized Keys from LWE}, 
+  year={2023},
+  volume={},
+  number={},
+  pages={435-446},
+  keywords={Computer science;Lattices;Encryption;Lattice-based Cryptography;Attribute-based Encryption},
+  doi={10.1109/FOCS57990.2023.00032}}
+
+@INPROCEEDINGS{attribute2023,
+  author={Hsieh, Yao-Ching and Lin, Huijia and Luo, Ji},
+  booktitle={2023 IEEE 64th Annual Symposium on Foundations of Computer Science (FOCS)}, 
+  title={Attribute-Based Encryption for Circuits of Unbounded Depth from Lattices}, 
+  year={2023},
+  volume={},
+  number={},
+  pages={415-434},
+  keywords={Computer science;Public key;Lattices;Encoding;Security;Homomorphic encryption},
+  doi={10.1109/FOCS57990.2023.00031}}
+
+% --- NIST PQC Standards ---
+
+@misc{FIPS203,
+  title={{FIPS 203}: Module-Lattice-Based Key-Encapsulation Mechanism Standard},
+  author={{National Institute of Standards and Technology}},
+  year={2024},
+  doi={10.6028/NIST.FIPS.203},
+  abstract={This specification defines the Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM), derived from CRYSTALS-Kyber. ML-KEM is a IND-CCA2 secure key encapsulation mechanism whose security is based on the hardness of the Module Learning with Errors (M-LWE) problem. It provides three parameter sets: ML-KEM-512, ML-KEM-768, and ML-KEM-1024, targeting NIST security levels 1, 3, and 5 respectively.}
+}
+
+@misc{FIPS204,
+  title={{FIPS 204}: Module-Lattice-Based Digital Signature Standard},
+  author={{National Institute of Standards and Technology}},
+  year={2024},
+  doi={10.6028/NIST.FIPS.204},
+  abstract={This specification defines the Module-Lattice-Based Digital Signature Algorithm (ML-DSA), derived from CRYSTALS-Dilithium. ML-DSA is a EUF-CMA secure digital signature scheme whose security is based on the hardness of the Module Learning with Errors (M-LWE) and Module Short Integer Solution (M-SIS) problems. It provides three parameter sets: ML-DSA-44, ML-DSA-65, and ML-DSA-87.}
+}
+
+ @misc{FIPS197,
+   title={{FIPS 197}: Advanced Encryption Standard (AES)},
+   author={{National Institute of Standards and Technology}},
+   year={2001},
+   doi={10.6028/NIST.FIPS.197},
+   abstract={This specification specifies the Rijndael algorithm, a symmetric block cipher that can process data blocks of 128 bits, using cipher keys of 128, 192, and 256 bits. Rijndael is designed to handle additional block sizes and key lengths, however they are not adopted in this standard. AES is efficient in both software and hardware implementations.}
+ }
+
+% --- Lattice Cryptography Foundations ---
+@misc{MP12,
+      author = {Daniele Micciancio and Chris Peikert},
+      title = {Trapdoors for Lattices: Simpler, Tighter, Faster, Smaller},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2011/501},
+      year = {2011},
+      url = {https://eprint.iacr.org/2011/501}
+}
+
+@misc{langlois2015worst,
+      author = {Adeline Langlois and Damien Stehle},
+      title = {Worst-Case to Average-Case Reductions for Module Lattices},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2012/090},
+      year = {2012},
+      url = {https://eprint.iacr.org/2012/090}
+}
+
+@article{Regev09,
+  author={Regev, Oded},
+  title={On Lattices, Learning with Errors, Random Linear Codes, and Cryptography},
+  journal={Journal of the ACM},
+  volume={56},
+  number={6},
+  pages={1--40},
+  year={2009},
+  doi={10.1145/1568318.1568324},
+  abstract={Our main result is a reduction from worst-case lattice problems such as GapSVP and SIVP to a certain learning problem. This learning problem is a natural extension of the ``learning from parity with error'' problem to higher moduli. It can also be viewed as the problem of decoding from a random linear code. This, we believe, gives a strong indication that these problems are hard. Our reduction, however, is quantum. Hence, an efficient solution to the learning problem implies a quantum algorithm for GapSVP and SIVP. A main open question is whether this reduction can be made classical. We also present a (classical) public-key cryptosystem whose security is based on the hardness of the learning problem.}
+}
+
+@inproceedings{GPV08,
+author = {Gentry, Craig and Peikert, Chris and Vaikuntanathan, Vinod},
+title = {Trapdoors for hard lattices and new cryptographic constructions},
+year = {2008},
+isbn = {9781605580470},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/1374376.1374407},
+doi = {10.1145/1374376.1374407},
+abstract = {We show how to construct a variety of "trapdoor" cryptographic tools assuming the worst-case hardness of standard lattice problems (such as approximating the length of the shortest nonzero vector to within certain polynomial factors). Our contributions include a new notion of trapdoor function with preimage sampling, simple and efficient "hash-and-sign" digital signature schemes, and identity-based encryption. A core technical component of our constructions is an efficient algorithm that, given a basis of an arbitrary lattice, samples lattice points from a discrete Gaussian probability distribution whose standard deviation is essentially the length of the longest Gram-Schmidt vector of the basis. A crucial security property is that the output distribution of the algorithm is oblivious to the particular geometry of the given basis.},
+booktitle = {Proceedings of the Fortieth Annual ACM Symposium on Theory of Computing},
+pages = {197-206},
+numpages = {10},
+keywords = {trapdoor functions, lattice-based cryptography},
+location = {Victoria, British Columbia, Canada},
+series = {STOC '08}
+}
+
+@article{Lyubashevsky13,
+author = {Lyubashevsky, Vadim and Peikert, Chris and Regev, Oded},
+title = {On Ideal Lattices and Learning with Errors over Rings},
+year = {2013},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {60},
+number = {6},
+issn = {0004-5411},
+url = {https://doi.org/10.1145/2535925},
+doi = {10.1145/2535925},
+abstract = {The "learning with errors" (LWE) problem is to distinguish random linear equations, which have been perturbed by a small amount of noise, from truly uniform ones. The problem has been shown to be as hard as worst-case lattice problems, and in recent years it has served as the foundation for a plethora of cryptographic applications. Unfortunately, these applications are rather inefficient due to an inherent quadratic overhead in the use of LWE. A main open question was whether LWE and its applications could be made truly efficient by exploiting extra algebraic structure, as was done for lattice-based hash functions (and related primitives).We resolve this question in the affirmative by introducing an algebraic variant of LWE called ring-LWE, and proving that it too enjoys very strong hardness guarantees. Specifically, we show that the ring-LWE distribution is pseudorandom, assuming that worst-case problems on ideal lattices are hard for polynomial-time quantum algorithms. Applications include the first truly practical lattice-based public-key cryptosystem with an efficient security reduction; moreover, many of the other applications of LWE can be made much more efficient through the use of ring-LWE.},
+journal = {J. ACM},
+month = {November},
+articleno = {43},
+numpages = {35},
+keywords = {Lattice, average-case hardness, cryptography, public key encryption, quantum computation}
+}
+% --- Intel SGX ---
+
+@inproceedings{SGX2013,
+author = {McKeen, Frank and Alexandrovich, Ilya and Berenzon, Alex and Rozas, Carlos V. and Shafi, Hisham and Shanbhogue, Vedvyas and Savagaonkar, Uday R.},
+title = {Innovative instructions and software model for isolated execution},
+year = {2013},
+isbn = {9781450321181},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/2487726.2488368},
+doi = {10.1145/2487726.2488368},
+abstract = {For years the PC community has struggled to provide secure solutions on open platforms. Intel has developed innovative new technology to enable SW developers to develop and deploy secure applications on open platforms. The technology enables applications to execute with confidentiality and integrity in the native OS environment. It does this by providing ISA extensions for generating hardware enforceable containers at a granularity determined by the developer. These containers while opaque to the operating system are managed by the OS. This paper analyzes the threats and attacks to applications. It then describes the ISA extension for generating a HW based container. Finally it describes the programming model of this container.},
+booktitle = {Proceedings of the 2nd International Workshop on Hardware and Architectural Support for Security and Privacy},
+articleno = {10},
+numpages = {1},
+location = {Tel-Aviv, Israel},
+series = {HASP '13}
+}
+
+
+@inproceedings {Foreshadow2018,
+author = {Jo Van Bulck and Marina Minkin and Ofir Weisse and Daniel Genkin and Baris Kasikci and Frank Piessens and Mark Silberstein and Thomas F. Wenisch and Yuval Yarom and Raoul Strackx},
+title = {Foreshadow: Extracting the Keys to the Intel {SGX} Kingdom with Transient {Out-of-Order} Execution},
+booktitle = {27th USENIX Security Symposium (USENIX Security 18)},
+year = {2018},
+isbn = {978-1-939133-04-5},
+address = {Baltimore, MD},
+pages = {991{\textendash}1008},
+url = {https://www.usenix.org/conference/usenixsecurity18/presentation/bulck},
+publisher = {USENIX Association},
+month = aug,
+abstract = {Trusted execution environments, and particularly the Software Guard eXtensions (SGX) included in recent Intel x86 processors, gained significant traction in recent years. A long track of research papers, and increasingly also real-world industry applications, take advantage of the strong hardware-enforced confidentiality and integrity guarantees provided by Intel SGX. Ultimately, enclaved execution holds the compelling potential of securely offloading sensitive computations to untrusted remote platforms.We present Foreshadow, a practical software-only microarchitectural attack that decisively dismantles the security objectives of current SGX implementations. Crucially, unlike previous SGX attacks, we do not make any assumptions on the victim enclave's code and do not necessarily require kernel-level access. At its core, Foreshadow abuses a speculative execution bug in modern Intel processors, on top of which we develop a novel exploitation methodology to reliably leak plaintext enclave secrets from the CPU cache. We demonstrate our attacks by extracting full cryptographic keys from Intel's vetted architectural enclaves, and validate their correctness by launching rogue production enclaves and forging arbitrary local and remote attestation responses. The extracted remote attestation keys affect millions of devices.}
+}
+
+% --- CP-ABE Foundations ---
+
+@INPROCEEDINGS{BSW07,
+  author={Bethencourt, John and Sahai, Amit and Waters, Brent},
+  booktitle={2007 IEEE Symposium on Security and Privacy (SP '07)},
+  title={Ciphertext-Policy Attribute-Based Encryption},
+  year={2007},
+  volume={},
+  number={},
+  pages={321-334},
+  abstract={In several distributed systems a user should only be able to access data if a user posses a certain set of credentials or attributes. Currently, the only method for enforcing such policies is to employ a trusted server to store the data and mediate access control. However, if any server storing the data is compromised, then the confidentiality of the data will be compromised. In this paper we present a system for realizing complex access control on encrypted data that we call ciphertext-policy attribute-based encryption. By using our techniques encrypted data can be kept confidential even if the storage server is untrusted; moreover, our methods are secure against collusion attacks. Previous attribute-based encryption systems used attributes to describe the encrypted data and built policies into user's keys; while in our system attributes are used to describe a user's credentials, and a party encrypting data determines a policy for who can decrypt. Thus, our methods are conceptually closer to traditional access control methods such as role-based access control (RBAC). In addition, we provide an implementation of our system and give performance measurements.},
+  keywords={Cryptography;Access control;Secure storage;Measurement;Personnel;File servers;Monitoring;Certification;Data security;Public key},
+  doi={10.1109/SP.2007.11},
+  ISSN={2375-1207},
+  month={May},}
+
+@inproceedings{Waters11,
+  author={Waters, Brent},
+  title={Ciphertext-Policy Attribute-Based Encryption: An Expressive, Efficient, and Provably Secure Realization},
+  booktitle={Proceedings of the 14th International Conference on Practice and Theory in Public Key Cryptography (PKC)},
+  pages={53--70},
+  year={2011},
+  doi={10.1007/978-3-642-19379-8_4},
+  abstract={We present a new methodology for realizing Ciphertext-Policy Attribute Encryption (CP-ABE) under concrete and non-interactive cryptographic assumptions in the standard model. Our construction allows for any access formula to be specified as an access structure by using a Linear Secret Sharing Scheme (LSSS). We provide a comparison of our scheme to existing CP-ABE schemes and show that our construction provides better efficiency while maintaining the most expressive access control. We prove the security of our scheme under the Decisional Bilinear Diffie-Hellman (DBDH) assumption.}
+}
+
+% --- Schwartz-Zippel Lemma ---
+
+@article{Schwartz80,
+  author={Schwartz, Jacob T.},
+  title={Fast Probabilistic Algorithms for Verification of Polynomial Identities},
+  journal={Journal of the ACM},
+  volume={27},
+  number={4},
+  pages={701--717},
+  year={1980},
+  doi={10.1145/322217.322225},
+  abstract={We present a new probabilistic method for testing polynomial identities. The method requires only O(n) multiplications to test whether a polynomial of degree n with integer coefficients is identically zero. The probability of error can be made arbitrarily small. This result has applications to several problems in computer science, including testing whether a given polynomial identity holds, testing whether a given graph is connected, and testing whether a given matrix is singular.}
+}
+
+@inproceedings{Zippel79,
+  author       = {Richard Zippel},
+  title        = {Probabilistic algorithms for sparse polynomials},
+  booktitle    = {Symbolic and Algebraic Computation, {EUROSAM} '79, An International
+                  Symposiumon Symbolic and Algebraic Computation, Marseille, France,
+                  June 1979, Proceedings},
+  pages        = {216--226},
+  year         = {1979},
+  url          = {https://doi.org/10.1007/3-540-09519-5\_73},
+  doi          = {10.1007/3-540-09519-5\_73},
+  timestamp    = {Fri, 17 Jul 2020 16:12:47 +0200},
+  biburl       = {https://dblp.org/rec/conf/eurosam/Zippel79.bib},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
+}
+
+% --- Cloud/IoT Security ---
+
+@article{CloudSecurity2015,
+title = {Security in cloud computing: Opportunities and challenges},
+journal = {Information Sciences},
+volume = {305},
+pages = {357-383},
+year = {2015},
+issn = {0020-0255},
+doi = {https://doi.org/10.1016/j.ins.2015.01.025},
+url = {https://www.sciencedirect.com/science/article/pii/S0020025515000638},
+author = {Mazhar Ali and Samee U. Khan and Athanasios V. Vasilakos},
+keywords = {Cloud computing, Multi-tenancy, Security, Virtualization, Web services},
+abstract = {The cloud computing exhibits, remarkable potential to provide cost effective, easy to manage, elastic, and powerful resources on the fly, over the Internet. The cloud computing, upsurges the capabilities of the hardware resources by optimal and shared utilization. The above mentioned features encourage the organizations and individual users to shift their applications and services to the cloud. Even the critical infrastructure, for example, power generation and distribution plants are being migrated to the cloud computing paradigm. However, the services provided by third-party cloud service providers entail additional security threats. The migration of user's assets (data, applications, etc.) outside the administrative control in a shared environment where numerous users are collocated escalates the security concerns. This survey details the security issues that arise due to the very nature of cloud computing. Moreover, the survey presents the recent solutions presented in the literature to counter the security issues. Furthermore, a brief view of security vulnerabilities in the mobile cloud computing are also highlighted. In the end, the discussion on the open issues and future research directions is also presented.}
+}
+
+@article{IoTSecurity2015,
+title = {Security, privacy and trust in Internet of Things: The road ahead},
+journal = {Computer Networks},
+volume = {76},
+pages = {146-164},
+year = {2015},
+issn = {1389-1286},
+doi = {https://doi.org/10.1016/j.comnet.2014.11.008},
+url = {https://www.sciencedirect.com/science/article/pii/S1389128614003971},
+author = {S. Sicari and A. Rizzardi and L.A. Grieco and A. Coen-Porisini},
+keywords = {Internet of Things, Security, Privacy, Trust},
+abstract = {Internet of Things (IoT) is characterized by heterogeneous technologies, which concur to the provisioning of innovative services in various application domains. In this scenario, the satisfaction of security and privacy requirements plays a fundamental role. Such requirements include data confidentiality and authentication, access control within the IoT network, privacy and trust among users and things, and the enforcement of security and privacy policies. Traditional security countermeasures cannot be directly applied to IoT technologies due to the different standards and communication stacks involved. Moreover, the high number of interconnected devices arises scalability issues; therefore a flexible infrastructure is needed able to deal with security threats in such a dynamic environment. In this survey we present the main research challenges and the existing solutions in the field of IoT security, identifying open issues, and suggesting some hints for future research.}
+}
+
+% --- Certificate Transparency / Merkle Tree ---
+
+@misc{RFC6962,
+  author={Laurie, Ben and Langley, Adam and Kasper, Emilia},
+  title={Certificate Transparency},
+  howpublished={RFC 6962},
+  year={2013},
+  doi={10.17487/rfc6962},
+}
+

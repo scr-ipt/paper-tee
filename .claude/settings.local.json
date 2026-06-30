@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xelatex -interaction=nonstopmode -halt-on-error main.tex)",
+      "Bash(bibtex *)",
+      "Bash(pdftotext main.pdf -)",
+      "Bash(xelatex -interaction=nonstopmode main.tex)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(pdftotext /home/sc/paper/TEE_auto_workflow/main.pdf -)",
+      "Bash(kpsewhich *)",
+      "Bash(grep -n '\\\\$RK\\\\|\\\\$DK[^_]\\\\|\\\\\\\\bUser\\\\\\\\b.*entity\\\\|Cloud Server' /home/sc/paper/TEE_auto_workflow/main.tex)",
+      "Bash(awk *)",
+      "Bash(pdfinfo main.pdf)"
+    ]
+  }
+}

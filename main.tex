@@ -1,0 +1,884 @@
+% !TEX program = xelatex
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, backgrounds, fit}
+
+\usepackage{tcolorbox}
+\usepackage{amssymb}
+
+\usepackage{amsmath,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{cite}
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+\begin{document}
+
+\title{PQ-R-ABE: Hardware-Assisted Full-Link Post-Quantum Attribute-Based Data Access Control for Cloud-Aided IoT}
+
+\author{Chen Sheng,  Yong Xie, Meng Shen, Cong Peng, Yining Liu, Xing Su
+\IEEEcompsocitemizethanks{
+\IEEEcompsocthanksitem Chen Sheng is with the School of Computer Science and Technology, Qinghai University, Xining 810016, China (e-mail: Chen.Sheng.edu@outlook.com)
+\IEEEcompsocthanksitem Yong Xie is with the School of Computer and Information Science, Qinghai Institute of Technology, Xining 810000, China, Qinghai Provincial Key Laboratory of Big Data in Finance and Artificial Intelligence Application Technology, Xining 810000, China (Corresponding author: Yong Xie; e-mail: mark.y.xie@qq.com)
+\IEEEcompsocthanksitem Meng Shen is with the School of Cyberspace Science and Technology, Beijing Institute of Technology, Beijing 100081, China (e-mail: shenmeng@bit.edu.cn)
+\IEEEcompsocthanksitem Cong Peng is with the School of Cyber Science and Engineering and the School of Mathematics and Statistics, Wuhan University, Wuhan 430072,
+China (e-mail: cpeng@whu.edu.cn)
+\IEEEcompsocthanksitem Yining Liu is with the School of Data Science and Artificial Intelligence, Wenzhou University of Technology, Wenzhou 325000, China (e-mail: lyn7311@sina.com)
+\IEEEcompsocthanksitem Xing Su is with the Academy of Animal Science and Veterinary, Qinghai University, Xining 810016, China (e-mail: xing.enoch.su@outlook.com)}
+
+\thanks{This work was supported in part by the National Natural Science Foundation of China under Grant 62462053, and the Key Research and Development and Transformation  Project of Qinghai Province under Grant 2026-GX-107.}}
+
+\markboth{IEEE Transactions on Dependable and Secure Computing}%
+{Chen Sheng \MakeLowercase{\textit{et al.}}: PQ-R-ABE}
+
+\maketitle
+
+\begin{abstract}
+The proliferation of cloud-aided Internet of Things (IoT) infrastructures necessitates cryptographically enforced fine-grained access control over outsourced data. Classical Ciphertext-Policy Attribute-Based Encryption (CP-ABE), predominantly reliant on bilinear pairings, cannot resist quantum attacks, while existing lattice-based CP-ABE constructions impose prohibitive computational and storage overheads on resource-constrained terminals. Concurrently, hardware-assisted schemes that leverage Trusted Execution Environments (TEEs) either lack post-quantum resilience or confront the TEE memory wall and expensive ciphertext-dependent revocation. In this work, we propose PQ-R-ABE, a hardware-assisted, full-link post-quantum architecture for secure attribute-based data access control in cloud-aided IoT. The framework introduces a 3-way lattice key splitting mechanism that partitions native secret keys into three additive shares over $\mathcal{R}_q$ distributed across cloud, TEE, and terminal, where any proper subset of shares reveals no information about the native key, ensuring graceful security degradation to baseline M-LWE hardness even under TEE side-channel compromise. To overcome the Intel SGX Enclave Page Cache (EPC) limit, we design a streaming Schwartz-Zippel Polynomial Identity Testing (PIT) protocol that verifies outsourced lattice aggregations in $\mathcal{O}(1)$ enclave memory via hardware-derived random challenges, detecting cloud tampering with overwhelming probability. We formally prove sIND-CDA security against collusion-driven adversaries and sIND-CHA security under corrupted TEE states. Experimental results demonstrate that terminal decryption is strictly reduced to $\mathcal{O}(1)$ complexity, requiring approximately 2.27 ms regardless of policy size, while sMHT-based revocation completes in 153.4 $\mu$s without ciphertext expansion.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Attribute-based encryption, post-quantum cryptography, trusted execution environment, module learning with errors, secure data sharing, Internet of Things.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+In cloud-aided IoT infrastructures~\cite{CloudSecurity2015, IoTSecurity2015}, Ciphertext-Policy Attribute-Based Encryption (CP-ABE) enables fine-grained, one-to-many data access control~\cite{BSW07, Waters11}. Classical CP-ABE constructions predominantly rely on bilinear pairings over elliptic curves, rendering them insecure against Shor's algorithm, which solves the underlying discrete-logarithm problem in polynomial time on large-scale quantum computers. To guarantee the security of long-lifecycle IoT data, migrating to post-quantum cryptography is imperative. This threat has motivated lattice-based ABE alternatives grounded in the Learning with Errors (LWE) problem~\cite{Regev09} and its algebraic variants R-LWE and M-LWE. Surveys~\cite{Survey2024} provide a taxonomy of these schemes; foundational results establish feasibility for general Boolean circuits from standard LWE~\cite{ABE2023, attribute2023}. Furthermore, architectural integration with blockchain, federated learning, and verifiable processing infrastructures has been explored~\cite{FACOS2024, ESMAC2023, VDDPI2026, PQC_FL_2025}. However, lattice-based ABE imposes high-dimensional matrix and polynomial operations whose computational cost scales at minimum linearly with the access policy size $\ell$, imposing a prohibitive workload on resource-constrained IoT terminals.
+
+This structural bottleneck manifests acutely in existing pure lattice-based constructions. Recent schemes (e.g., RL-ABE~\cite{RLABE}, RLP-ABE~\cite{RLPABE2025}, partially relying on Gaussian preimage sampling~\cite{GPV08}) provide post-quantum security but suffer from high terminal decryption complexity. They require massive polynomial multiplications or scalar operations inherently bottlenecked by the $\mathcal{O}(\ell)$ linear growth, since LSSS-based secret reconstruction~\cite{Waters11} algebraically demands $\ell$ inner products over the polynomial ring. Concurrently, many works focus on expanding the functionality and applicability of lattice ABE, introducing auxiliary layers such as multi-authority~\cite{multiauthority2025}, policy-update~\cite{PULABE2024}, and key-policy~\cite{keypolicy2024} paradigms; yet, these schemes similarly fail to resolve the fundamental decryption overhead for IoT users. In some cases, these functional extensions even exacerbate system overhead. For instance, indirect key updates or ciphertext puncturing techniques~\cite{puncturable2024, PMABE2025} used for revocation generate update materials proportional to the lattice dimension, causing severe communication overhead expansion as the number of revoked entities increases.
+
+Hardware-assisted approaches employing Trusted Execution Environments (TEEs, e.g., Intel SGX~\cite{SGX2013}) offer a promising architectural alternative for computation offloading. Early works demonstrated TEE-based group access control~\cite{IBBE_SGX_2018} and proxy re-encryption~\cite{hPRESS2021}. In the ABE domain, Li et al.~\cite{Li2024Make} proposed an excellent architecture that partitions decryption keys into cloud, TEE, and terminal components, achieving minimal terminal decryption overhead along with resistance to collusion-driven (CDA) and side-channel (CHA) attacks under a malicious cloud model. However, this scheme relies on bilinear pairings and the Knowledge of Exponent Assumption (KEA), precluding post-quantum migration. Other TEE-ABE designs (such as Chang et al.~\cite{RevokAll2025, TABE2024}, Wang et al.~\cite{SSIDB2024}, Wei et al.~\cite{AACS2025}, and Ahmed et al.~\cite{IoMT2026}) introduce architectural innovations but share critical limitations: reliance on traditional pairings, single-enclave trust concentration, or quantum-vulnerable secure channels. Furthermore, empirical evaluation of PQC KEMs in TEEs~\cite{KEM_TEE_2025} warns that complex lattice operations easily trigger TEE performance bottlenecks.
+
+We aim to migrate the elegant 3-way partition architecture of Li et al.~\cite{Li2024Make} into the lattice cryptography ecosystem to build an efficient post-quantum ABE, but there is no direct algebraic counterpart. A systemic vulnerability threatens hardware-assisted schemes: microarchitectural side-channel extraction~\cite{Foreshadow2018}. Under the M-LWE setting, if the TEE directly holds the native secret key $\mathbf{k}_{i,x}$ satisfying $\mathbf{A}_x \cdot \mathbf{k}_{i,x} = \mathbf{u}$, a side-channel compromise immediately exposes the plaintext, since the secret vector itself satisfies the decryption relation. Therefore, achieving ``graceful degradation'' during TEE compromise in a lattice environment necessitates a novel algebraic splitting mechanism that distributes the native key across non-colluding domains, ensuring that extracting any subset of shares leaks no plaintext information. Additionally, the SGX Enclave Page Cache (EPC) memory wall poses a second structural challenge unique to lattice schemes: verifying outsourced aggregation over $\mathcal{R}_q$ (with dimension $d$ typically in the hundreds) within constrained enclave memory strictly demands a highly efficient, low-memory verification mechanism.
+
+To address these challenges, we propose PQ-R-ABE, a hardware-assisted full-link post-quantum architecture for cloud-aided IoT data access control. Our main contributions are:
+\begin{enumerate}
+    \item \textbf{TEE-Assisted Lattice ABE with 3-Way Algebraic Key Splitting.} We successfully offload lattice ABE computations via TEE, strictly reducing terminal decryption complexity from $\mathcal{O}(\ell)$ to $\mathcal{O}(1)$. Inspired by state-of-the-art architectures~\cite{Li2024Make}, we design a native lattice key 3-way additive splitting mechanism specifically for M-LWE. Because each share is independently sampled from a high-entropy noise distribution, the native secret key is perfectly hidden. This ensures that even under complete TEE side-channel compromise~\cite{Foreshadow2018}, system security gracefully degrades to standard M-LWE hardness without exposing the plaintext.
+    
+    \item \textbf{Low-Memory PIT Verification and Fine-Grained Revocation.} To overcome the EPC memory wall, we design a streaming Schwartz-Zippel Polynomial Identity Testing (PIT) protocol~\cite{Schwartz80, Zippel79}. Utilizing hardware-derived random scalars and Horner's rule, it efficiently verifies outsourced cloud lattice aggregations using strictly $\mathcal{O}(1)$ enclave memory. Furthermore, we leverage a signed sparse Merkle Hash Tree (sMHT)~\cite{RFC6962} with post-quantum signature authentication for state synchronization, flexibly extending it to support both coarse-grained user revocation and fine-grained attribute revocation with zero ciphertext expansion.
+    
+    \item \textbf{Full-Link Post-Quantum and System-Level CCA Security.} We formally prove the system's sIND-CDA and sIND-CHA security under a malicious model. Crucially, we construct a full-link post-quantum defense: all authentications, signatures (ML-DSA), and TEE-DU secure channels (ML-KEM) employ the latest NIST post-quantum standard protocols. Building on this, we achieve system-level CCA robustness without the bulky Fujisaki-Okamoto (FO) transform via a three-layer defense comprising PIT algebraic validation, ML-KEM tunnel isolation, and terminal AEAD silent dropping.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Lattice-Based CP-ABE and Revocation}
+
+Classical CP-ABE was introduced by Bethencourt et al.~\cite{BSW07} and formally constructed over Linear Secret Sharing Scheme (LSSS) access structures by Waters~\cite{Waters11}, establishing the foundational bilinear-pairing framework adopted by most subsequent schemes. Comprehensive surveys~\cite{Survey2024} taxonomize lattice-based CP-ABE by algebraic structure, expressiveness, and security model, while the LWE problem~\cite{Regev09} and its ring variant~\cite{Lyubashevsky13} provide the underlying hardness assumptions.
+
+However, the practical deployment of these constructions faces fundamental efficiency barriers rooted in high-dimensional lattice algebra. For instance, RLP-ABE~\cite{RLPABE2025} exemplifies this computational bottleneck: its KeyGen executes Gaussian preimage sampling~\cite{GPV08} over the global attribute universe $|U|$, and terminal decryption requires $\ell(3nm+m^2)T_{scalar}$ scalar operations. RL-ABE~\cite{RLABE} migrates to the R-LWE ring $\mathcal{R}_q = \mathbb{Z}_q[X]/(X^d+1)$ for NTT acceleration, but terminal decryption retains $\ell m n \eta T_{scalar}$ complexity, failing to fundamentally eliminate the linear dependence on the policy size $\mathcal{O}(\ell)$. Recently, many studies have focused on expanding the functionality of lattice ABE, introducing auxiliary mechanisms such as multi-authority~\cite{multiauthority2025}, policy-update~\cite{PULABE2024}, and key-policy~\cite{keypolicy2024} paradigms. Nevertheless, these functional extensions generally fail to resolve the severe decryption overhead for IoT devices. Particularly in handling revocation, existing ciphertext puncturing~\cite{puncturable2024, PMABE2025} or indirect key update techniques necessitate generating update components proportional to the lattice dimension, inevitably leading to communication overhead that expands drastically with the number of revoked events.
+
+This structural constraint is inherent: LSSS-based secret reconstruction requires $\ell$ inner-product evaluations over the ring, which cannot be reduced via cryptographic algebraic optimization alone.
+
+\subsection{Hardware-Assisted Data Sharing}
+
+TEE integration with data protection architectures spans policy decoupling~\cite{FACOS2024}, multi-owner authorization~\cite{ESMAC2023}, decentralized processing~\cite{VDDPI2026}, and PQC-enhanced federated learning~\cite{PQC_FL_2025}. Intel SGX~\cite{SGX2013} provides hardware-enforced isolated execution (enclaves) with a protected memory region (Enclave Page Cache, EPC) and sealing primitives that bind persistent state to the CPU and enclave identity. Early TEE-based cryptography~\cite{IBBE_SGX_2018, hPRESS2021} established the paradigm of substituting complex cryptographic homomorphisms with enclave-based black-box operations.
+
+In the ABE domain, Li et al.~\cite{Li2024Make} partitioned ABE keys into cloud-held $TK$, TEE-held $RK$, and terminal-held $DK$, proving sIND-CDA and sIND-CHA security via physical enclave isolation; its three-party partitioning architecture serves as a foundational benchmark. Another scheme by Chang et al.~\cite{RevokAll2025} achieves dual revocation and ciphertext upgrade via KEM/DEM state rotations, but relies on two non-colluding CDN nodes and bilinear pairings, which limits its deployability. Complementary TEE-ABE designs present various architectural trade-offs. For example, ECDH-dependent schemes proposed by Chang et al.~\cite{TABE2024} suffer from single-enclave trust concentration. Wang et al.~\cite{SSIDB2024} utilized TEEs but failed to achieve computation offloading to the cloud. The designs by Wei et al.~\cite{AACS2025} and Ahmed et al.~\cite{IoMT2026} rely on classical cryptographic primitives and lack post-quantum protections. Furthermore, empirical evaluations of PQC KEMs in ARM TrustZone~\cite{KEM_TEE_2025} confirm that directly embedding complex lattice operations within constrained TEEs induces prohibitive cache-miss rates.
+
+Surveying the aforementioned works, existing hardware-assisted schemes face two unresolved structural challenges when migrating to the post-quantum era. First, existing side-channel defense strategies cannot be directly translated to lattice cryptography. Since native lattice secret keys algebraically satisfy the decryption relation, a novel underlying algebraic splitting mechanism must be designed to prevent systemic collapse from a single-point enclave leakage. Second, the massive polynomial matrices in lattice cryptography easily exhaust the severely limited SGX EPC memory during outsourced aggregation. Achieving highly efficient verification of outsourced $\mathcal{R}_q$ aggregations within strict $\mathcal{O}(1)$ enclave memory remains an unaddressed structural challenge across all current TEE-ABE designs.
+
+\section{Preliminaries}
+
+\subsection{Module Learning With Errors (M-LWE) and Distributions}
+
+Let $d$ be a power of two and $q$ a prime modulus satisfying $q \equiv 1 \pmod{2d}$. Define the cyclotomic polynomial ring $\mathcal{R}_q = \mathbb{Z}_q[X]/(X^d+1)$. Let $\kappa$ denote the module rank. Vectors and matrices over $\mathcal{R}_q$ are written in bold. 
+
+Let $\chi$ denote a centered discrete Gaussian distribution over the ring $\mathcal{R}_q$ with standard deviation $\sigma$. Sampling a vector $\mathbf{e} \leftarrow \chi^\kappa$ implies each of its $\kappa$ polynomial components has coefficients independently drawn from the discrete Gaussian distribution $\mathcal{D}_{\mathbb{Z}, \sigma}$.
+
+\textbf{Distributions over Rings.} Let $\mathcal{D}_{\mathbb{Z}, \sigma}$ denote the centered discrete Gaussian distribution over $\mathbb{Z}$ with standard deviation $\sigma$. We define $\chi$ as the fundamental error distribution over the ring $\mathcal{R}_q$, where sampling a polynomial $e \leftarrow \chi$ implies that each of its $d$ coefficients is sampled independently from $\mathcal{D}_{\mathbb{Z}, \sigma}$. 
+For any integer $c \in \mathbb{N}$ (e.g., the module rank $\kappa$, or the trapdoor dimensions $m$ and $2m$), the notation $\chi^c$ denotes a distribution of vectors of length $c$ over $\mathcal{R}_q$. Sampling a vector $\mathbf{v} \leftarrow \chi^c$ means each of its $c$ polynomial components is drawn independently from $\chi$. In our construction, this distribution is extensively utilized not only for standard M-LWE error terms (e.g., $\mathbf{e}_{j,1} \leftarrow \chi^{2m}$) but also for generating high-entropy cryptographic masking factors (e.g., $UDK_i, AK_{i,x} \leftarrow \chi^{2m}$).
+
+The Module Learning With Errors (M-LWE) problem generalizes standard LWE and Ring-LWE. This intermediate algebraic structure balances the robust security guarantees of unstructured lattice problems with the computational compactness of ideal lattices, and forms the cryptographic foundation of the NIST post-quantum standards ML-KEM~\cite{FIPS203} and ML-DSA~\cite{FIPS204}. The M-LWE sample distribution is defined with respect to a secret vector $\mathbf{s} \in \mathcal{R}_q^\kappa$ as:
+\begin{equation}
+    \mathcal{D}_{\mathbf{s}} = \left\{ (\mathbf{A}, \mathbf{b}) \;\middle|\; \mathbf{A} \leftarrow \mathcal{R}_q^{\kappa \times \kappa},\; \mathbf{e} \leftarrow \chi^\kappa,\; \mathbf{b} = \mathbf{A}^\top \mathbf{s} + \mathbf{e} \in \mathcal{R}_q^\kappa \right\}.
+\end{equation}
+
+\textbf{Definition 1 (Decisional M-LWE).}
+The Decisional M-LWE$_{\kappa, d, q, \chi}$ problem asks a PPT adversary $\mathcal{A}$ to distinguish between samples drawn from $\mathcal{D}_{\mathbf{s}}$ (where $\mathbf{s} \leftarrow \chi^\kappa$) and samples drawn uniformly from $\mathcal{U}(\mathcal{R}_q^{\kappa \times \kappa} \times \mathcal{R}_q^\kappa)$. The M-LWE assumption states that the distinguishing advantage $\mathsf{Adv}_{\mathcal{A}}^{\mathsf{M\text{-}LWE}}(\lambda)$ is negligible.
+
+The hardness of M-LWE is underpinned by worst-case to average-case reductions from computationally intractable lattice problems over module lattices \cite{langlois2015worst}, and the problem is believed to resist both classical and quantum polynomial-time attacks.
+
+\subsection{Module Lattice Trapdoors and Preimage Sampling}
+To support key generation without exposing the master secret, our scheme utilizes trapdoor delegation over module lattices(adapted from standard lattice trapdoors \cite{GPV08, MP12}). Let $m > \kappa \lceil \log_2 q \rceil$ be the extended trapdoor dimension.
+\begin{itemize}
+    \item $\mathsf{TrapGen}(1^\lambda, \kappa, m) \to (\mathbf{A}, T_{\mathbf{A}})$: Outputs a statistically uniform matrix $\mathbf{A} \in \mathcal{R}_q^{\kappa \times m}$ and a corresponding short-basis trapdoor $T_{\mathbf{A}}$.
+    \item $\mathsf{SamplePre}(\mathbf{A}, T_{\mathbf{A}}, \mathbf{u}) \to \mathbf{k}$: Given a target vector $\mathbf{u} \in \mathcal{R}_q^\kappa$ and the trapdoor $T_{\mathbf{A}}$, this algorithm efficiently samples a short preimage vector $\mathbf{k} \in \mathcal{R}_q^m$ satisfying $\mathbf{A} \cdot \mathbf{k} = \mathbf{u} \pmod q$, where the distribution of $\mathbf{k}$ is statistically close to a discrete Gaussian.
+\end{itemize}
+
+\subsection{Linear Secret Sharing Schemes (LSSS)}
+A secret sharing scheme over $\mathbb{Z}_q$ is linear if the shares of a secret $s_0 \in \mathbb{Z}_q$ (or $\mathcal{R}_q$) form a vector over the respective domain. Let $\mathbb{W} = (\mathbf{M}, \rho)$ denote an access policy, where $\mathbf{M}$ is an $\ell \times n$ matrix and $\rho$ maps each row to an attribute.
+To share a secret $s_0$, we sample a vector $\mathbf{v} = (s_0, v_2, \dots, v_n)^\top$ where $v_k \leftarrow \chi$. The $\ell$ shares are calculated as $\boldsymbol{\lambda} = \mathbf{M} \mathbf{v}$, where $\lambda_j = \mathbf{M}_j \mathbf{v}$. 
+If a set of attributes $S$ satisfies the policy $\mathbb{W}$, there exist constants $\{w_j\}_{j \in S}$ such that $\sum_{j \in S} w_j \mathbf{M}_j = (1, 0, \dots, 0)$. Consequently, the secret can be reconstructed by the linear combination $\sum_{j \in S} w_j \lambda_j = s_0$.
+
+\subsection{Hardware Trust Anchor: Intel SGX}
+Intel Software Guard Extensions (SGX) provides a hardware-based Trusted Execution Environment (TEE). In our architecture, we rely on the standard capabilities of SGX to enforce the integrity and confidentiality of the mask cancellation phase:
+\begin{itemize}
+    \item \textbf{Isolated Execution (Enclave):} SGX allocates a protected memory region, the Enclave Page Cache (EPC). The CPU hardware strictly prevents unauthorized access or modification of the data and control flow inside the enclave, even by privileged system software or a fully malicious Cloud Service Provider (CSP).
+    \item \textbf{Remote Attestation and Sealing:} SGX provides remote attestation to prove the enclave's authentic execution state to the Key Generation Center (KGC), establishing a shared symmetric key $K_{TEE}$. Furthermore, the enclave utilizes hardware-bound sealing to securely outsource states (such as the assistant keys $C_{AK}$) to untrusted storage, circumventing the strict EPC memory limits.
+    \item \textbf{Post-Quantum Migration Compatibility:} Current commercial SGX deployments natively utilize classical cryptographic primitives (e.g., ECDSA for attestation, AES-128 for sealing). Our proposed architecture abstracts these operations as idealized secure channels and authenticated encryption. Consequently, the scheme is structurally agnostic to the underlying hardware cryptography and is fully forward-compatible with emerging post-quantum SGX iterations (incorporating ML-KEM, ML-DSA, and AES-256-GCM) without requiring modifications to the core lattice-based ABE protocol.
+\end{itemize}
+
+\section{System Model and Threat Model}
+
+\subsection{System Architecture}
+As illustrated in Fig. \ref{fig:system_workflow}, our proposed full-link post-quantum data sharing architecture consists of five interacting entities:
+
+\begin{enumerate}
+    \item \textbf{Key Generation Center (KGC):} The fully trusted root of the system. KGC initializes the M-LWE public parameters $\mathsf{MPK}$ and holds the master secret key $\mathsf{MSK}$ (the lattice trapdoor $T_{\mathbf{A}}$). It executes the 3-way transformation split to generate the blind transformation key $TK$, the global user decryption key $UDK$, and the TEE mask $AK$. Additionally, KGC maintains the sparse Merkle Hash Tree ($\mathsf{sMHT}$) for system-wide attribute and user status, periodically signing the root and timestamp to synchronize the latest state with the TEE.
+    
+    \item \textbf{Data Owner (DO):} A trusted entity that defines the Linear Secret Sharing Scheme (LSSS) access policy $\mathbb{W}$. DO encrypts the large-scale payload $M$ using AES-256-GCM and encapsulates the symmetric payload key into an M-LWE CP-ABE ciphertext $CT_{ABE}$. The complete outsourced package $CT = (CT_{ABE}, CT_{data}, \mathbb{W})$ is uploaded to the CSP.
+    
+    \item \textbf{Cloud Service Provider (CSP):} An untrusted entity with powerful computation and storage capabilities. It stores the outsourced ciphertexts, the blinded keys $TK$, and the $\mathsf{sMHT}$ leaf nodes. Upon receiving a data request, the CSP executes the LSSS policy matching and homomorphic polynomial aggregation over the ciphertexts without access to the plaintext to generate a partial transformation ciphertext ($PTC$), and provides cryptographic Merkle proofs for subsequent TEE validation.
+    
+    \item \textbf{Trusted Execution Environment (TEE):} A lightweight but highly secure enclave (e.g., Intel SGX) deployed within the CSP. Operating under strict memory limits (e.g., 128 MB EPC), TEE acts as the critical trust anchor. It receives signed $\mathsf{sMHT}$ state updates from the KGC to physically block revoked users and attributes as well as rollback attacks. It executes a highly efficient Schwartz-Zippel Polynomial Identity Testing (PIT) to verify the integrity of the CSP's homomorphic operations. After validation, TEE unseals the corresponding $AK$, cancels the mask within the $PTC$, and dispatches the clean $PTC'$ to the DU via an ML-KEM-based post-quantum secure tunnel.
+    
+    \item \textbf{Data User (DU):} A computationally constrained terminal (e.g., an IoT device). The DU only needs to maintain the highly compact global mask $UDK_i$ issued by the KGC. By performing a strictly $\mathcal{O}(1)$ inner-product operation (independent of the policy size $\ell$) with the $PTC'$ received from the TEE, the DU completely bypasses all complex lattice matrix multiplications to recover the payload key.
+\end{enumerate}
+
+\begin{figure*}[!t]
+    \centering
+    % Scale TikZ diagram to page width
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}[
+        >=Stealth,
+        node distance=1.2cm and 2.4cm, % Reduce default spacing
+        entity/.style={rectangle, draw=black, thick, minimum width=2.2cm, minimum height=0.8cm, align=center, fill=blue!5, font=\small\sffamily\bfseries},
+        action/.style={rectangle, rounded corners, draw=black, dashed, align=center, fill=gray!5, font=\footnotesize\sffamily, inner sep=4pt},
+        data/.style={font=\footnotesize\sffamily, text=blue!70!black}
+    ]
+
+    % ---- Entities ----
+    \node[entity] (KGC) {KGC};
+    % Position CSP, DO, TEE closer to KGC
+    \node[entity, below=1.2cm of KGC] (CS) {CSP \\ (Untrusted Storage)};
+    \node[entity, left=2.6cm of CS] (DO) {DO};
+    \node[entity, right=3cm of CS] (TEE) {TEE \\ (Enclave Anchor)};
+    % Position DU with sufficient spacing
+    \node[entity, below=2.4cm of CS] (DU) {DU};
+
+    % ---- Initialization & KeyGen ----
+    % 1. KGC -> TEE
+    \draw[->, thick, color=red!70!black] (KGC.east) -- ++(3,0)
+        -| node[pos=0, fill=white, inner sep=2pt, data] {1. State $st_t$ \& $K_{TEE}$} (TEE.north);
+    
+    % 2. KGC -> CS
+    \draw[->, thick, color=red!70!black] (KGC.south) -- node[right, data, align=left] {2. Outsource $\mathsf{sMHT}$, \\ $TK_i$, $C_{AK,i}$} (CS.north);
+    
+    % 3. KGC -> DU (dashed: offline one-time key issuance)
+    % Extend past DO bounding box to avoid overlap
+    \draw[->, thick, dashed, color=red!70!black] (KGC.west) -- ++(-5.5,0)
+        node[pos=0.5, fill=white, inner sep=2pt, data] {3. Issue $UDK_i$ (offline)} |- (DU.west);
+
+    % ---- Encryption ----
+    % 4. DO -> CS
+    \draw[->, thick, blue] (DO.east) -- node[above, data] {4. $CT_{ABE}$, $CT_{data}$} (CS.west);
+
+    % ---- Decryption & Validation ----
+    % DU -> CS (xshift to avoid overlap with line 9)
+    \draw[->, thick, orange] ([xshift=0.6cm]DU.north) -- node[right, data] {5. Request ($ID_i$, $S_{used}$)} ([xshift=0.6cm]CS.south);
+    
+    % 6. CS -> TEE
+    \draw[->, thick, purple] (CS.east) -- node[above, data] {6. $PTC, Leaf_i, \pi_i$} (TEE.west);
+
+    % ---- TEE Internal Action ----
+    % Align Enclave Ops node: Y with DU, X with TEE
+    \node[action] (Verify) at (TEE |- DU) {\textbf{7. Enclave Ops:} \\ (a) Verify $\pi_i$ vs $Root_t$ \\ (b) Check $S_{used} \subseteq A_i$ \\ (c) Schwartz-Zippel PIT \\ (d) Cancel $AK_i$};
+    \draw[->, dotted, thick, purple] (TEE.south) -- (Verify.north);
+
+    % ---- Final Decryption ----
+    % Verify -> DU (horizontal arrow into DU)
+    \draw[->, thick, green!50!black] (Verify.west) -- node[above, data] {8. Dispatch clean $PTC'$} (DU.east);
+    
+    % 9. CS -> DU
+    \draw[->, thick, dashed, green!50!black] ([xshift=-0.6cm]CS.south) -- node[left, data] {9. Payload $CT_{data}$} ([xshift=-0.6cm]DU.north);
+
+    \end{tikzpicture}
+    } % end resizebox
+    \caption{Architecture and operational workflow of the proposed full-link post-quantum data sharing framework.}
+    \label{fig:system_workflow}
+\end{figure*}
+
+\subsection{Threat Model}
+Our system considers a realistic and robust threat model, rigorously defining the capabilities and limitations of the adversaries:
+
+\begin{enumerate}
+    \item \textbf{Malicious Cloud Service Provider (CSP):} We abandon the traditional "Honest-but-Curious" assumption. The CSP is treated as a fully malicious adversary capable of selectively dropping data, modifying ciphertexts to cause decryption errors (malleability attacks), providing false or incomplete homomorphic aggregation results, and attempting rollback attacks by substituting the $\mathsf{sMHT}$ with stale historical states to resurrect revoked access privileges. However, the CSP cannot break standard cryptographic primitives (e.g., M-LWE, AES-256-GCM) in polynomial time.
+    
+    \item \textbf{Constrained TEE with Side-Channel Vulnerabilities:} We assume the TEE (e.g., Intel SGX) correctly executes its programmed logic and ensures the integrity of its internal computations (backed by hardware-based Remote Attestation). However, as with any physical hardware, the TEE may be vulnerable to Side-Channel Attacks (SCA), such as page fault analysis or cache-timing attacks. An adversary may exploit these vulnerabilities to extract sensitive variables residing in the Enclave Page Cache (EPC), specifically the TEE compensation masks $\{AK_{i,x}\}$. Crucially, due to our 3-way key splitting, the system does not rely on the TEE for the absolute, long-term cryptographic secrecy of the outsourced data.
+    
+    \item \textbf{Collusion-Driven Adversaries:} We consider malicious Data Users (DUs) who may pool their respective decryption components to fabricate an unauthorized composite privilege (User Collusion). Furthermore, we assume the malicious CSP can actively collude with revoked users, sharing its stored transformation keys ($TK$) to help them bypass access policies.
+    
+    \item \textbf{Quantum Adversary Model:} We assume all adversaries are equipped with large-scale quantum computers capable of executing Shor's and Grover's algorithms. Consequently, any scheme relying on integer factorization or discrete logarithms (e.g., RSA, ECDH) is considered vulnerable to polynomial-time quantum attacks in this model.
+\end{enumerate}
+
+
+\section{Proposed Scheme}
+
+The global lifecycle and state-transition logic of the proposed architecture, detailing the secure interactions among all five entities, are systematically illustrated in the sequence diagram of Fig.~\ref{fig:algorithm_sequence} and the framework specification of Fig.~\ref{fig:framework_detailed}.
+
+\begin{figure*}[!t]
+    \centering
+    \resizebox{0.98\textwidth}{!}{%
+    \begin{tikzpicture}[>=Stealth,
+        party/.style={draw, minimum width=2cm, minimum height=0.8cm, fill=blue!5, thick, font=\sffamily\bfseries},
+        phase/.style={font=\sffamily\bfseries, align=left, text width=2.8cm},
+        msg/.style={font=\sffamily\footnotesize, align=center},
+        process/.style={draw, fill=gray!10, font=\sffamily\scriptsize, align=left, rounded corners}
+    ]
+
+    % X-coordinates for lifelines
+    \def\xKGC{0}
+    \def\xDO{3.8}
+    \def\xCS{7.6}
+    \def\xTEE{12.4}
+    \def\xDU{16}
+
+    % Party Nodes
+    \node[party] (KGC) at (\xKGC, 0) {KGC};
+    \node[party] (DO)  at (\xDO, 0) {DO};
+    \node[party] (CS)  at (\xCS, 0) {CSP};
+    \node[party] (TEE) at (\xTEE, 0) {TEE};
+    \node[party] (DU)  at (\xDU, 0) {DU};
+
+    % Lifelines
+    \def\bottomY{-19.5}
+    \foreach \x in {\xKGC, \xDO, \xCS, \xTEE, \xDU} {
+        \draw[thick, dashed] (\x, -0.6) -- (\x, \bottomY);
+    }
+
+    % Message Macro
+    \newcommand{\mess}[4]{
+        \draw[->, thick] (#1, #3) -- node[above, msg] {#4} (#2, #3);
+    }
+
+    % --- Phase 1: Setup & Initialization ---
+    \node[phase] at (-2.2, -1.8) {1. System Setup \& \\ Initialization};
+    \draw[dotted, thick, gray] (-4, -0.8) -- (17.5, -0.8);
+
+    \mess{\xKGC}{\xCS}{-1.5}{M-LWE Public Params $\mathsf{MPK}$, Initial $\mathsf{sMHT}$}
+    \mess{\xKGC}{\xTEE}{-2.5}{State $st_0 = (Root_0, ts_0, \sigma_0)$ \& ML-KEM Key $K_{TEE}$}
+
+    % --- Phase 2: Key Generation & Split ---
+    \node[phase] at (-2.2, -4.8) {2. Key Generation \\ \& 3-Way Split};
+    \draw[dotted, thick, gray] (-4, -3.5) -- (17.5, -3.5);
+
+    \node[process, anchor=west] at (\xKGC+0.15, -4.5) {Sample native $\mathbf{sk}_x \gets \mathsf{TrapGen}()$ \\ Split: $TK \gets \mathbf{sk}_x - UDK - AK$};
+    \mess{\xKGC}{\xCS}{-5.5}{Trans Key $TK_i$, Sealed Leaf $C_{AK,i} = \mathsf{Enc}(K_{TEE}, AK_i)$}
+    \mess{\xKGC}{\xDU}{-6.5}{Global User Mask $UDK_i$}
+
+    % --- Phase 3: Data Encryption ---
+    \node[phase] at (-2.2, -8.5) {3. Data Encryption \\ (DO)};
+    \draw[dotted, thick, gray] (-4, -7.5) -- (17.5, -7.5);
+
+    \node[process, anchor=east] at (\xDO-0.15, -8.2) {Sample payload key $K_{AES}$ \\ $CT_{ABE} \gets \mathsf{Enc}(\mathsf{MPK}, \mathbb{W}, K_{AES})$ \\ $CT_{data} \gets \mathsf{AES256}(K_{AES}, M)$};
+    \mess{\xDO}{\xCS}{-9.2}{$CT_{ABE}$ \& $CT_{data}$}
+
+    % --- Phase 4: State Update (Revocation) ---
+    \node[phase] at (-2.2, -11.2) {4. State Update \\ \& Revocation};
+    \draw[dotted, thick, gray] (-4, -10.2) -- (17.5, -10.2);
+
+    \node[process, anchor=west] at (\xKGC+0.15, -11) {Remove attribute from $A_i$ \\ Recompute $\mathsf{sMHT}$ $Root_t$ \\ $\sigma_t \gets \mathsf{ML\text{-}DSA.Sign}(Root_t \parallel ts_t)$};
+    \mess{\xKGC}{\xCS}{-12}{Updated $\mathsf{sMHT}$ Path Data}
+    \mess{\xKGC}{\xTEE}{-12.8}{Sync: $st_t = (Root_t, ts_t, \sigma_t)$}
+
+    % --- Phase 5: Hybrid Decryption ---
+    \node[phase] at (-2.2, -16) {5. Hybrid Decryption \\ \& Validation};
+    \draw[dotted, thick, gray] (-4, -13.6) -- (17.5, -13.6);
+
+    \mess{\xDU}{\xCS}{-14.2}{Access Req: $(ID_i, S_{used})$}
+    \node[process, anchor=west] at (\xCS+0.15, -15) {Homomorphic LSSS Aggregation $\to y_{PTC}, \mathbf{C}_{agg}$ \\ Construct Merkle proof $\pi_i$};
+    \mess{\xCS}{\xTEE}{-16}{Partial Ciphertext $PTC$, Leaf $Leaf_i$, Proof $\pi_i$}
+
+    \node[process, anchor=west, fill=green!10] at (\xTEE+0.15, -17) {
+        1. Freshness: Verify $\pi_i$ against EPC $Root_t$ \\
+        2. Revocation: Assert $S_{used} \subseteq A_i$ \\
+        3. PIT: Verify $PTC$ via Horner's rule over scalar $\alpha$ \\
+        4. Cancel: Compute $PTC'$ using unsealed $AK_i$
+    };
+
+    \mess{\xTEE}{\xDU}{-18.4}{Clean $PTC'$ (Encapsulated via ML-KEM)}
+    \node[process, anchor=east] at (\xDU-0.15, -19) {$\mathcal{O}(1)$ Inner Product: $\langle \mathbf{C}_{agg}, UDK_i \rangle$};
+
+    \draw[dotted, thick, gray] (-4, \bottomY) -- (17.5, \bottomY);
+    \end{tikzpicture}%
+    }
+    \caption{Protocol message flow of the proposed PQ-R-ABE framework.}
+    \label{fig:algorithm_sequence}
+\end{figure*}
+
+\subsection{Design Philosophy and Framework Overview}
+The core design philosophy of our framework is \textbf{"Computation Offloading with Hardware-Rooted Trust."} Due to the high-dimensional matrix operations inherent in lattice-based cryptography, direct deployment on resource-constrained IoT terminals or memory-limited TEEs (e.g., Intel SGX with 128MB EPC) is practically infeasible.
+
+As illustrated in Fig. \ref{fig:framework_detailed}, our architecture achieves efficiency through a three-tier decoupling: 
+\begin{enumerate}
+    \item \textit{Outsourced Heavy Computation}: Offloading the heavy LSSS policy-matching and homomorphic aggregation operations to the CSP. 
+    \item \textit{Hardware-Anchored Validation}: Utilizing TEE as a ``trusted isolation island'' within the CSP to execute lightweight algebraic verification and physical revocation checks. 
+    \item \textit{Constant-Time Terminal Decryption}: By virtue of our 3-way masking mechanism, the DU performs a single vector inner product whose cost is independent of the policy size $\ell$. This reduces the terminal decryption complexity from $\mathcal{O}(\ell \cdot d)$ to $\mathcal{O}(d)$ (i.e., strictly constant-time $\mathcal{O}(1)$ with respect to the number of policy attributes).
+\end{enumerate}
+
+\subsection{Standard Post-Quantum Cryptographic Primitives}
+To ensure end-to-end resistance against quantum adversaries, we integrate NIST-standardized algorithms as the foundational security layer (see Fig. \ref{fig:crypto_primitives}):
+\begin{itemize}
+    \item \textbf{ML-KEM (FIPS 203):} We abandon traditional ECDH-based tunnels, which are vulnerable to Shor's algorithm. Instead, we utilize ML-KEM---a post-quantum KEM whose security relies on the hardness of the M-LWE problem and natively provides IND-CCA2 security---to establish a secure session between the TEE and DU. This ensures that the clean partial decryption results ($PTC'$) remain confidential during transmission over insecure networks.
+    \item \textbf{ML-DSA (FIPS 204):} All state update packages ($st_t$) dispatched by the KGC are signed using ML-DSA. Its lattice-based hash-and-sign construction provides EUF-CMA security, ensuring that the TEE only accepts authenticated instructions from the legitimate root of trust.
+    \item \textbf{AES-256-GCM:} For data payloads and persistent storage of TEE-internal masks ($AK$), we utilize AES-256-GCM. Grover's algorithm reduces key-search complexity from $\mathcal{O}(2^{256})$ to $\mathcal{O}(2^{128})$, so a 256-bit key retains 128-bit post-quantum security; the GCM mode additionally provides Authenticated Encryption (AEAD) to detect tampering in untrusted storage.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tcolorbox}[colback=white,colframe=black,arc=0pt,outer arc=0pt,boxrule=1pt,
+title={\textbf{Standard PQC Primitives}}, coltitle=white, colbacktitle=gray!80!black,
+fonttitle=\sffamily]
+
+\textbf{1. ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism)} \\
+\textit{Standard:} FIPS 203 (derived from CRYSTALS-Kyber). \\
+\begin{itemize}
+    \item $(pk_{kem}, sk_{kem}) \leftarrow \mathsf{ML\text{-}KEM.KeyGen}()$
+    \item $(ct_{kem}, K) \leftarrow \mathsf{ML\text{-}KEM.Encaps}(pk_{kem})$
+    \item $K \leftarrow \mathsf{ML\text{-}KEM.Decaps}(sk_{kem}, ct_{kem})$
+\end{itemize}
+
+\vspace{1mm}
+\textbf{2. ML-DSA (Module-Lattice-Based Digital Signature Algorithm)} \\
+\textit{Standard:} FIPS 204 (derived from CRYSTALS-Dilithium). \\
+\begin{itemize}
+    \item $(pk_{sig}, sk_{sig}) \leftarrow \mathsf{ML\text{-}DSA.KeyGen}()$
+    \item $\sigma \leftarrow \mathsf{ML\text{-}DSA.Sign}(sk_{sig}, M)$
+    \item $\{0, 1\} \leftarrow \mathsf{ML\text{-}DSA.Verify}(pk_{sig}, M, \sigma)$
+\end{itemize}
+
+\vspace{1mm}
+\textbf{3. AES-256-GCM (Authenticated Encryption with Associated Data)} \\
+\textit{Standard:} FIPS 197 / NIST SP 800-38D. Encrypts data payload and seals TEE-internal $AK$ masks for outsourced storage.
+\begin{itemize}
+    \item $CT \leftarrow \mathsf{AES256\text{-}GCM.Enc}(K, M)$
+    \item $M \leftarrow \mathsf{AES256\text{-}GCM.Dec}(K, CT)$
+\end{itemize}
+
+\end{tcolorbox}
+\caption{Standard post-quantum cryptographic primitives.}
+\label{fig:crypto_primitives}
+\end{figure}
+
+\subsection{Concrete Construction of PQ-R-ABE}
+Our ABE construction, as detailed in Fig. \ref{fig:abe_rigorous}, is optimized for the ring structure $\mathcal{R}_q = \mathbb{Z}_q[X]/(X^d+1)$. This choice facilitates high-performance implementation via Number Theoretic Transform (NTT), making it suitable for future hardware acceleration.
+
+\begin{figure*}[tbp]
+\centering
+\begin{tcolorbox}[colback=white,colframe=black,arc=0pt,outer arc=0pt,boxrule=1pt,
+title={\textbf{PQ-R-ABE Construction}}, coltitle=white, colbacktitle=gray!80!black,
+fonttitle=\sffamily]
+
+\textbf{1.} $\underline{(\mathsf{MPK, MSK}) \leftarrow \mathsf{Setup}(1^\lambda, \kappa, m, d):}$ \\
+Let $\mathcal{R}_q = \mathbb{Z}_q[X]/(X^d+1)$. KGC runs $(\mathbf{A}, T_{\mathbf{A}}) \leftarrow \mathsf{TrapGen}(1^\lambda, \kappa, m)$. Sample target $\mathbf{u} \leftarrow \mathcal{R}_q^\kappa$. Define $H_1 : \{0,1\}^* \to \mathcal{R}_q^{\kappa \times m}$.
+\begin{center}
+    $\mathsf{MPK} = (\mathbf{A}, \mathbf{u}, H_1), \quad \mathsf{MSK} = T_{\mathbf{A}}$
+\end{center}
+
+\textbf{2.} $\underline{(TK_i, UDK_i, C_{AK,i}) \leftarrow \mathsf{KeyGen}(\mathsf{MSK}, A_i, K_{TEE}):}$ \\
+Sample user decryption key $UDK_i \leftarrow \chi_{large}^{2m}$.
+For each $x \in A_i$, let $\mathbf{A}_x = [\mathbf{A} \parallel H_1(x)] \in \mathcal{R}_q^{\kappa \times 2m}$.
+\begin{itemize}
+    \item \textbf{Preimage:} Sample $\mathbf{k}_2 \leftarrow \chi^m$. Compute $\mathbf{u}' = \mathbf{u} - H_1(x)\mathbf{k}_2 \pmod q$. Sample $\mathbf{k}_1$ via $\mathsf{SamplePre}(\mathbf{A}, T_{\mathbf{A}}, \mathbf{u}')$. Set $\mathbf{k}_{i,x} = [\mathbf{k}_1^\top, \mathbf{k}_2^\top]^\top \in \mathcal{R}_q^{2m}$.
+    \item \textbf{Assistant Key:} Sample TEE assistant key $AK_{i,x} \leftarrow \chi_{large}^{2m}$.
+    \item \textbf{3-Way Split:} Compute transformation key $TK_{i,x} = \mathbf{k}_{i,x} - UDK_i - AK_{i,x} \pmod q$.
+\end{itemize}
+Seal: $C_{AK,i} \leftarrow \mathsf{AES.Enc}(K_{TEE}, \{AK_{i,x}\}_{x \in A_i})$. Output: $TK_i$ to CSP, $UDK_i$ to DU, $C_{AK,i}$ to sMHT.
+
+\textbf{3.} $\underline{CT \leftarrow \mathsf{Enc}(\mathsf{MPK}, K_{AES}, \mathbb{W}=(\mathbf{M}, \rho)):}$ \\
+Define LSSS matrix $\mathbf{M} \in \mathbb{Z}_q^{\ell \times n}$. Sample root secret $s_0 \leftarrow \mathcal{R}_q$ and vector $\mathbf{v} = (s_0, v_2, \dots, v_n)^\top \in \mathcal{R}_q^n$ where $v_k \leftarrow \mathcal{R}_q$. Let $\lambda_j = \mathbf{M}_j \mathbf{v}$.
+For each $j \in [\ell]$, let $x = \rho(j)$. Sample independent $\mathbf{s}_j \leftarrow \chi^\kappa$, and errors $\mathbf{e}_{j,1} \leftarrow \chi^{2m}$, $e_{j,2} \leftarrow \chi$:
+\begin{center}
+    $\mathbf{c}_{j,1} = \mathbf{A}_x^\top \mathbf{s}_j + \mathbf{e}_{j,1} \in \mathcal{R}_q^{2m}$ \quad and \quad $c_{j,2} = \langle \mathbf{u}, \mathbf{s}_j \rangle + \lambda_j + e_{j,2} \in \mathcal{R}_q$
+\end{center}
+Encode $K_{AES} \in \{0,1\}^{256}$ to $\mathcal{R}_q$. Compute $C_0 = s_0 + K_{AES} \cdot \lfloor q/2 \rceil + e_0 \pmod q$, where $e_0 \leftarrow \chi$. Output $CT_{ABE} = (C_0, \{\mathbf{c}_{j,1}, c_{j,2}\})$.
+
+\textbf{4.} $\underline{\{PTC, \perp\} \leftarrow \mathsf{PreDec_{CSP}}(TK_i, CT_{ABE}, S_{used}):}$ \\
+Find weights $\{w_j\}_{j \in S_{used}}$. Compute $y_{PTC} = \sum_{j \in S_{used}} w_j \langle \mathbf{c}_{j,1}, TK_{i,\rho(j)} \rangle \pmod q$.
+Aggregate parameters:
+\begin{center}
+    $\mathbf{C}_{agg} = \sum_{j \in S_{used}} w_j \mathbf{c}_{j,1} \pmod q, \quad c_{agg,2} = \sum_{j \in S_{used}} w_j c_{j,2} \pmod q$
+\end{center}
+Sends $PTC = (y_{PTC}, \mathbf{C}_{agg}, c_{agg,2}, \{\mathbf{c}_{j,1}\}, \mathbf{w})$ to TEE.
+
+\textbf{5.} $\underline{\{PTC', \perp\} \leftarrow \mathsf{MaskCancel_{TEE}}(K_{TEE}, PTC, C_{AK,i}):}$ \\
+Unseal $C_{AK,i} \to \{AK_{i,x}\}$. Compensate hardware keys:
+\begin{center}
+    $y'_{PTC} = y_{PTC} + \sum_{j \in S_{used}} w_j \langle \mathbf{c}_{j,1}, AK_{i,\rho(j)} \rangle \pmod q$
+\end{center}
+Output $PTC' = (y'_{PTC}, \mathbf{C}_{agg}, c_{agg,2})$.
+
+\textbf{6.} $\underline{K_{AES} \leftarrow \mathsf{Dec}(UDK_i, PTC', C_0):}$ \\
+Absorb $UDK_i$ to reconstruct payload:
+\begin{center}
+    $y_{final} = y'_{PTC} + \langle \mathbf{C}_{agg}, UDK_i \rangle \pmod q$
+\end{center}
+Recover AES key:
+\begin{center}
+    $K'_{AES} = \mathsf{Round}\left( C_0 - c_{agg,2} + y_{final} \right)$
+\end{center}
+\end{tcolorbox}
+\caption{Mathematical construction of the proposed PQ-R-ABE.}
+\label{fig:abe_rigorous}
+\end{figure*}
+
+\textbf{1) Setup and Trapdoor Generation:} The KGC initializes the system by generating the public matrix $\mathbf{A} \in \mathcal{R}_q^{\kappa \times m}$ and its associated lattice trapdoor $T_{\mathbf{A}}$ using the $\mathsf{TrapGen}$ algorithm.
+
+\textbf{2) Key Generation and 3-Way Split:} For each attribute $x \in A_i$, the KGC derives the native secret $\mathbf{k}_{i,x}$ for the extended matrix $\mathbf{A}_x = [\mathbf{A} \parallel H_1(x)]$ via trapdoor delegation. Specifically, it samples a short vector $\mathbf{k}_2 \leftarrow \chi^m$, computes the shifted target $\mathbf{u}' = \mathbf{u} - H_1(x)\mathbf{k}_2 \pmod q$, and invokes $\mathsf{SamplePre}$ with the master trapdoor $T_{\mathbf{A}}$ to sample $\mathbf{k}_1$ such that $\mathbf{A} \mathbf{k}_1 = \mathbf{u}' \pmod q$. The concatenated vector $\mathbf{k}_{i,x} = [\mathbf{k}_1^\top, \mathbf{k}_2^\top]^\top$ natively satisfies $\mathbf{A}_x \mathbf{k}_{i,x} = \mathbf{u}$ and maintains a statistically close discrete Gaussian distribution. The KGC then performs the linear algebraic split: $TK_{i,x} = \mathbf{k}_{i,x} - UDK_i - AK_{i,x} \pmod q$. Crucially, to properly instantiate the smudging lemma, both the TEE mask $AK_{i,x}$ and the user mask $UDK_i$ are independently sampled from a high-variance discrete Gaussian distribution ($\chi_{large}$). Their sum over the ring acts as a statistically hiding mask that completely overwhelms the native short vector. The CSP, holding only $TK$, learns no information about the underlying lattice secret $\mathbf{k}$. Even if the TEE's side-channel is compromised (leaking $AK$), the security degrades gracefully to the hardness of the M-LWE problem, as the $UDK$ remains isolated within the DU.
+
+\textbf{3) Encryption and Outsourcing:} The DO defines an LSSS matrix $\mathbf{M}$ whose first column is $(1,1,\dots,1)^\top$, ensuring $\sum_{j \in S} w_j \mathbf{M}_j = (1,0,\dots,0)$ for any authorized set $S$ to reconstruct the root secret (standard Waters encoding~\cite{Waters11}). To rigorously defend against single-attribute penetration attacks, the DO samples independent noise vectors $\mathbf{s}_j \leftarrow \chi^\kappa$ for each row of the access matrix, encapsulating the payload key into $CT_{ABE}$. Upon request, the CSP executes the $\mathsf{PreDec_{CSP}}$ phase, which collapses the LSSS access tree into a constant-size partial ciphertext $PTC$.
+
+\textbf{4) Terminal Decryption and Key Recovery:} Upon receiving the validated and mask-cancelled partial ciphertext $PTC'$ from the TEE, the DU executes a strictly constant-time terminal decryption. By absorbing the global user mask $UDK_i$, the DU extracts the isolated LSSS payload $y_{final}$. This enables the exact algebraic recovery of the root secret and subsequently strips the mask from $C_0$. Finally, the symmetric payload key is extracted via $K'_{AES} = \mathsf{Round}\left( C_0 - c_{agg,2} + y_{final} \right)$. Here, the $\mathsf{Round}(\cdot)$ function divides each polynomial coefficient of the resulting ring element by the scaling factor $\lfloor q/2 \rceil$ and rounds it to the nearest integer ($0$ or $1$), thereby losslessly reconstructing the 256-bit binary string of the AES key.
+
+\subsection{System Operational Workflow}
+The overall lifecycle and the modular interaction phases of the proposed architecture are depicted in Fig. \ref{fig:framework_detailed}, while the precise chronological algorithmic flow among entities is further elaborated in the sequence diagram in Fig. \ref{fig:algorithm_sequence}.
+
+\textbf{1) Dynamic Revocation and State Consistency:} When an attribute or user is revoked, the KGC updates the sparse Merkle Hash Tree (sMHT). The sMHT provides $\mathcal{O}(\log N)$ update efficiency without requiring any re-encryption of existing ciphertexts. The signed root ($Root_t$) acts as a physical "gatekeeper" within the TEE, ensuring that only users in the current valid state can proceed past the enclave's initial filtering.
+
+\textbf{2) Hybrid Decryption Pipeline:} Decryption follows a three-stage progression: (i) CSP performs heavy lattice aggregation; (ii) TEE verifies the integrity of the computation and cancels the internal mask; (iii) DU performs the final lightweight de-blinding.
+
+\begin{figure*}[tbp]
+\centering
+\begin{tcolorbox}[colback=white,colframe=black,arc=0pt,outer arc=0pt,boxrule=1pt,
+title={\textbf{System Operational Workflow}}, coltitle=white, colbacktitle=gray!80!black,
+fonttitle=\sffamily]
+
+\textbf{1. System Setup \& Enclave Initialization:}
+\begin{itemize}
+    \item \textbf{Key Generation:} Generate $(\mathsf{MPK, MSK}) \leftarrow \Pi_{ABE}.\mathsf{Setup}(1^\lambda)$ and signature keypair $(pk_{sig}, sk_{sig}) \leftarrow \Pi_{DSA}.\mathsf{KeyGen}()$.
+    \item \textbf{PQ-Remote Attestation:} KGC and TEE perform PQ-RA via $\Pi_{KEM}$ to establish $K_{TEE}$.
+    \item \textbf{State Init:} Initialize empty sMHT (capacity $N$), compute $Root_0$, create $st_0 = (Root_0, ts_0)$, sign $\sigma_0 \leftarrow \Pi_{DSA}.\mathsf{Sign}(sk_{sig}, st_0)$. TEE verifies $\sigma_0$ upon receipt (then discards it) and stores $Root_0$, $ts_0$, and $pk_{sig}$ persistently in EPC; subsequent state updates carry fresh signatures verified against $pk_{sig}$.
+\end{itemize}
+
+\textbf{2. Data Encryption (DO):}
+\begin{itemize}
+    \item Generate $K_{AES}$, define LSSS policy $\mathbb{W}$.
+    \item Generate $CT_{ABE} \leftarrow \Pi_{ABE}.\mathsf{Enc}(\mathsf{MPK}, K_{AES}, \mathbb{W})$ and $CT_{data} \leftarrow \mathsf{AES.Enc}(K_{AES}, M)$.
+    \item Upload $CT = (CT_{ABE}, CT_{data}, \mathbb{W})$ to CSP.
+\end{itemize}
+
+\textbf{3. User Join \& Key Generation (KGC):}
+\begin{itemize}
+    \item For new user $ID_i$ with attributes $A_i$, execute $(TK_i, UDK_i, C_{AK,i}) \leftarrow \Pi_{ABE}.\mathsf{KeyGen}(\mathsf{MSK}, A_i, K_{TEE})$. Issue $UDK_i$ to DU via secure channel.
+    \item \textbf{State Construction:} Build $LeafData_i = (ID_i, A_i, C_{AK,i})$, compute $h_i = \mathsf{Hash}(LeafData_i)$, insert into sMHT at index $i$, update $Root$. Send $TK_i$ and $LeafData_i$ to CSP.
+\end{itemize}
+
+\textbf{4. State Update \& Revocation (KGC $\to$ TEE):}
+\begin{itemize}
+    \item \textbf{Fine-Grained:} Remove $attr$ from $A_i$, form $LeafData'_i = (ID_i, A_i \setminus \{attr\}, C_{AK,i})$, compute $h'_i = \mathsf{Hash}(LeafData'_i)$.
+    \item \textbf{Coarse-Grained:} Set $h'_i = \bot$ (Null).
+    \item \textbf{State Sync:} Update sMHT with $h'_i$ to derive $Root_t$, increment $ts_t$, sign $\sigma_t \leftarrow \Pi_{DSA}.\mathsf{Sign}(sk_{sig}, Root_t \parallel ts_t)$, dispatch $(Root_t, ts_t, \sigma_t)$ to TEE. TEE verifies $\sigma_t$ and monotonic freshness, then overrides EPC state.
+\end{itemize}
+
+\textbf{5. Hybrid Decryption (CSP $\leftrightarrow$ TEE $\to$ DU):}
+\begin{itemize}
+    \item \textbf{Stage 1 (CSP):} Compute $PTC \leftarrow \Pi_{ABE}.\mathsf{PreDec_{CSP}}(TK_i, CT_{ABE}, S_{used})$, fetch $LeafData_i$, generate Merkle proof $\pi_i$, send $(PTC, LeafData_i, \pi_i)$ to TEE.
+    \item \textbf{Stage 2 (TEE):} Verify $\pi_i$ against $Root_t$, enforce $S_{used} \subseteq A_i$, execute Schwartz-Zippel PIT on $PTC$, unseal $C_{AK,i} \to AK$, generate $PTC' \leftarrow \Pi_{ABE}.\mathsf{MaskCancel_{TEE}}$ for DU.
+    \item \textbf{Stage 3 (DU):} Absorb $UDK_i$ into $PTC'$, recover $K_{AES}$, decrypt $CT_{data}$.
+\end{itemize}
+\end{tcolorbox}
+\caption{Algorithmic specification of the system operational workflow.}
+\label{fig:framework_detailed}
+\end{figure*}
+
+\subsection{Intra-Enclave Defense and Optimization}
+The Enclave programs (ECALLs) in Fig. \ref{fig:enclave_ops} are designed to handle the "Memory Wall" of Intel SGX.
+
+\textbf{1) Hardware-Bound Anti-Rollback (ECALL 1):} A malicious CSP might attempt to "feed" an obsolete sMHT path to the TEE to resurrect revoked permissions. We neutralize this via the TEE's hardware monotonic counter. Any state synchronization request with a timestamp $ts_t \leq \texttt{mc\_val}$ is rejected, physically preventing state-rollback attacks.
+
+\textbf{2) Streaming Schwartz-Zippel PIT (ECALL 2):} This is the cornerstone of verifying the outsourced lattice operations. Since lattice matrices can be several megabytes, direct processing inside the EPC would trigger frequent Page Faults and leak access patterns. We introduce a Polynomial Identity Testing (PIT) mechanism. The TEE samples a random scalar $\alpha \leftarrow \mathbb{Z}_q$ from the hardware TRNG (\texttt{sgx\_read\_rand}). By applying Horner's rule, the TEE streams the polynomials from untrusted memory and evaluates them at point $\alpha$. This streaming approach reduces the EPC memory footprint from an $\mathcal{O}(\ell \cdot m \cdot d)$ polynomial space down to an $\mathcal{O}(m)$ scalar space (which strictly bounds to an $\mathcal{O}(1)$ constant memory footprint with respect to the variable policy size $\ell$ and polynomial degree $d$). Simultaneously, it detects CSP tampering with a probability of $1-d/q$, which is near-certainty in our parameter settings.
+
+\textbf{3) Mask Cancellation and Zeroization:} Upon successful PIT and freshness checks, the enclave invokes $\mathsf{PQ\_Unseal}$ to release the $AK$ mask and performs de-blinding. All sensitive variables are immediately zeroized via \texttt{memset\_s} to minimize the observation window for side-channel adversaries.
+
+\begin{figure*}[tbp]
+\centering
+\begin{tcolorbox}[colback=white,colframe=gray!50!black,arc=0pt,outer arc=0pt,boxrule=1pt,
+title={\textbf{Enclave Operations}}, coltitle=white, colbacktitle=gray!70!black,
+fonttitle=\sffamily]
+
+\textit{Notation:} \texttt{sgx\_read\_rand} = HW TRNG; \texttt{sgx\_tcrypto} = enclave crypto lib; $\mathsf{PQ\_Unseal}(\cdot)$ = AES-256-GCM unseal.
+
+\vspace{1mm}
+\noindent\rule{\textwidth}{0.4pt}
+\textbf{ECALL 1: Anti-Rollback State Synchronization} \\
+$\underline{\mathsf{prog_1}(st_t = (Root_t, ts_t, \sigma_t))}$
+\begin{itemize}
+    \item[(1)] \textbf{Signature Verification:}
+    $b \leftarrow \Pi_{DSA}.\mathsf{Verify}(pk_{sig}, Root_t \parallel ts_t, \sigma_t)$; abort if $b = 0$.
+    \item[(2)] \textbf{Monotonicity Check:} Read \texttt{sgx\_read\_monotonic\_counter(\&mc\_val)}; abort if $ts_t \leq \texttt{mc\_val}$ (rollback).
+    \item[(3)] \textbf{State Commit:} Overwrite $Root_t$ in EPC, \texttt{sgx\_increment\_monotonic\_counter()}.
+\end{itemize}
+
+\vspace{1mm}
+\noindent\rule{\textwidth}{0.4pt}
+\textbf{ECALL 2: Schwartz-Zippel PIT \& Mask Cancellation} \\
+$\underline{\mathsf{prog_2}(ID_i, S_{used}, PTC, Leaf_i, \pi_i)}$
+
+\fbox{\textbf{Phase A: Revocation Enforcement via sMHT Validation}}
+\begin{itemize}
+    \item[(1)] Parse $Leaf_i = (ID_i, A_i, C_{AK,i})$, compute Merkle root via $\pi_i$; abort if $\neq Root_t$ (stored in EPC).
+    \item[(2)] \textbf{Attribute Policy Check:} Verify $S_{used} \subseteq A_i$; return $\perp$ if false.
+\end{itemize}
+
+\fbox{\textbf{Phase B: Streaming Schwartz-Zippel PIT}}
+\begin{itemize}
+    \item[(1)] \textbf{Entropy Generation:} Sample $\alpha \leftarrow \mathbb{Z}_q$ via \texttt{sgx\_read\_rand} (hardware TRNG).
+    \item[(2)] \textbf{Stream Evaluation:} Stream polynomials $\mathbf{c}_{j,1}(X), TK_{i,\rho(j)}(X), y_{PTC}(X)$ from untrusted memory via pointer arithmetic, avoiding EPC loading.
+    \item[(3)] It applies Horner's rule on-the-fly to evaluate these at $\alpha$, reducing them to intra-enclave scalars: $v_c^{(j)}, v_{TK}^{(j)}$, and $v_y$.
+    \item[(4)] \textbf{Algebraic Verification:} Schwartz-Zippel PIT check:
+    $$ v_y \stackrel{?}{\equiv} \sum_{j \in S_{used}} w_j \langle v_c^{(j)}, v_{TK}^{(j)} \rangle \pmod q $$
+    If the equality fails, the CSP has tampered with the aggregation; aborts.
+\end{itemize}
+
+\fbox{\textbf{Phase C: Hardware Unsealing \& Secure Dispatch}}
+\begin{itemize}
+    \item[(1)] \textbf{Unseal:} Retrieve TEE masks via PQ-enhanced unsealing:
+    $$ \{AK_{i,x}\} \leftarrow \mathsf{PQ\_Unseal}(C_{AK,i}) $$
+    \item[(2)] \textbf{Cancel:} Compute $y'_{PTC} = y_{PTC} + \sum w_j \langle \mathbf{c}_{j,1}, AK_{i,\rho(j)} \rangle \pmod q$; zeroize $AK$ via \texttt{memset\_s()}.
+    \item[(3)] \textbf{Dispatch:} Encapsulate $PTC'$ via ML-KEM session key, transfer to DU.
+\end{itemize}
+\end{tcolorbox}
+\caption{Internal operational logic of the Intel SGX Enclave.}
+\label{fig:enclave_ops}
+\end{figure*}
+
+\section{Security Analysis}
+We prove the security of PQ-R-ABE under the M-LWE assumption. By exploiting the 3-way hardware-assisted key splitting architecture, we demonstrate that the scheme achieves robust security against collusion-driven adversaries (sIND-CDA) and corrupted TEE states (sIND-CHA), without relying on the restrictive attribute-disjoint query limitations of standard lattice ABE.
+
+\subsection{Security Definitions}
+We formalize the security games adapted from~\cite{Li2024Make} to the M-LWE setting. By default, all schemes are parameterized by the security parameter $\lambda$.
+
+\textbf{sIND-CDA Game (Collusion-Driven Attack).} This game models a fully malicious CSP colluding with revoked users. The adversary $\mathcal{A}$ declares a target access policy $\mathbb{W}^* = (\mathbf{M}^*, \rho^*)$ and receives the public parameters $\mathsf{MPK}$. $\mathcal{A}$ may adaptively query two oracles subject to the restriction that the combined queried attributes do not satisfy $\mathbb{W}^*$ (i.e., $S \not\vdash \mathbb{W}^*$):
+\begin{itemize}
+    \item $\mathcal{O}_{\mathsf{KeyGen}}(S)$: Returns the partial key components $(TK_S, UDK_S, C_{AK,S})$.
+    \item $\mathcal{O}_{\mathsf{CorruptDK}}(ID)$: Returns the global user mask $UDK$ for any specific user.
+\end{itemize}
+$\mathcal{A}$ submits two equal-length challenge messages $(K_0, K_1)$, receives the challenge ciphertext $CT^* \leftarrow \mathsf{Enc}(\mathsf{MPK}, K_b, \mathbb{W}^*)$ for a random bit $b \leftarrow \{0,1\}$, and finally outputs a guess $b'$. The adversary wins if it guesses correctly. The advantage is defined as $\mathsf{Adv}^{\mathsf{sIND-CDA}}_{\mathcal{A}}(\lambda) = |\Pr[b' = b] - 1/2|$.
+
+\textit{Remark:} In traditional ABE contexts, standard Chosen-Plaintext Attack (sIND-CPA) security assumes the adversary only possesses the public key and ciphertexts. Since our sIND-CDA game empowers the adversary with additional internal key components ($TK$ and $UDK$), any scheme satisfying sIND-CDA security inherently implies sIND-CPA security.
+
+\textbf{sIND-CHA Game (Corrupted TEE Attack).} This game models a catastrophic hardware side-channel leakage where the TEE's internal states are exposed. $\mathcal{A}$ has access to $\mathcal{O}_{\mathsf{KeyGen}}(S)$ and an additional oracle $\mathcal{O}_{\mathsf{CorruptTEE}}(ID)$ that returns the unsealed TEE mask $AK$. The security notion requires that even with full access to $(TK, AK)$, $\mathcal{A}$ learns nothing about the plaintext without the terminal's $UDK$. The advantage $\mathsf{Adv}^{\mathsf{sIND-CHA}}_{\mathcal{A}}(\lambda)$ is defined analogously to the sIND-CDA game.
+
+\subsection{Hardness Assumption}
+The security of our framework is rooted in the Decisional M-LWE problem, formally defined in Section~III-A. We recall: no PPT adversary can distinguish with non-negligible advantage between samples $(\mathbf{A}, \mathbf{A}^\top \mathbf{s} + \mathbf{e})$ with $\mathbf{s}, \mathbf{e} \leftarrow \chi^\kappa$ and uniformly random samples over $\mathcal{R}_q^{\kappa \times \kappa} \times \mathcal{R}_q^\kappa$.
+
+\subsection{sIND-CDA Security: Resistance to Collusion Attacks}
+
+In this section, we prove that the proposed architecture achieves robust security against collusion-driven adversaries. Traditional lattice ABE schemes suffer from inherent simulation barriers when the adversary queries subsets containing target attributes, strictly requiring attribute-disjoint query limitations. We demonstrate that our 3-way hardware-assisted key split algebraically circumvents this barrier via noise flooding (the Smudging Lemma), achieving sIND-CDA security without restrictive query limitations.
+
+\textbf{Theorem 1.} \textit{If the Decisional M-LWE$_{\kappa, d, q, \chi}$ assumption holds over $\mathcal{R}_q$, and the error distribution $\chi_{large}$ for hardware masks satisfies the smudging condition, the proposed PQ-R-ABE framework is sIND-CDA secure.}
+
+\textit{Proof.} We construct a sequence of computationally indistinguishable hybrid games, transitioning from the real attack game to a final game where the adversary's advantage is exactly 0. Let $\mathcal{A}$ be a PPT adversary targeting the policy $\mathbb{W}^* = (\mathbf{M}^*, \rho^*)$.
+
+\textbf{Game 0 (Real Game).} This is the authentic sIND-CDA game. The simulator $\mathcal{B}$ executes $\mathsf{Setup}$, faithfully answers $\mathcal{O}_{\mathsf{KeyGen}}$ and $\mathcal{O}_{\mathsf{CorruptDK}}$ queries, and encrypts the challenge $K_b$ to generate $CT^*$.
+
+\textbf{Game 1 (Smudging the Native Key).} In this game, $\mathcal{B}$ modifies the generation of the transformation key $TK_{i,x}$ for all key queries. Instead of invoking $\mathsf{SamplePre}$ to find the true lattice preimage $\mathbf{k}_{i,x}$, $\mathcal{B}$ directly sets $\mathbf{k}_{i,x} = \mathbf{0}$. $\mathcal{B}$ samples the hardware mask $AK_{i,x}$ from a high-variance discrete Gaussian distribution $\chi_{large}^{2m}$ (where the standard deviation $\sigma_{large} \geq 2^\lambda \cdot ||\mathbf{k}||_{max}$) and the user mask $UDK_i \leftarrow \chi^{2m}$. The transformation key is computed as $TK_{i,x} = - UDK_i - AK_{i,x} \pmod q$.
+
+\textit{Analysis ($Game_0 \approx Game_1$):} In Game 0, the adversary observes $TK_{i,x} + UDK_i = \mathbf{k}_{i,x} - AK_{i,x}$. In Game 1, it observes $- AK_{i,x}$. By the Smudging Lemma over lattices~\cite{GPV08}, the addition of the high-entropy noise $AK_{i,x} \leftarrow \chi_{large}^{2m}$ statistically overwhelms the short vector $\mathbf{k}_{i,x}$. The statistical distance between the two distributions is bounded by $2^{-\lambda}$. Furthermore, since the adversary $\mathcal{A}$ does not possess the TEE sealing key $K_{TEE}$, the AES-GCM ciphertext $C_{AK}$ perfectly hides this distributional change of $AK_{i,x}$. Thus, Game 0 and Game 1 are statistically indistinguishable.
+
+\textbf{Game 2 (Gadget Matrix Embedding).} Since $\mathcal{B}$ no longer needs the master trapdoor to answer key queries, it alters the public parameters. Let $\mathbf{G} \in \mathcal{R}_q^{\kappa \times m}$ be the standard gadget matrix. $\mathcal{B}$ samples random matrices $\mathbf{R}_x \leftarrow \chi^{m \times m}$ and sets the hash mapping:
+\begin{itemize}
+    \item For attributes $x \in \rho^*(\mathbb{W}^*)$: $H_1(x) = \mathbf{A}\mathbf{R}_x \pmod q$.
+    \item For attributes $x \notin \rho^*(\mathbb{W}^*)$: $H_1(x) = \mathbf{A}\mathbf{R}_x + \mathbf{G} \pmod q$.
+\end{itemize}
+\textit{Analysis ($Game_1 \approx Game_2$):} By the Leftover Hash Lemma (LHL) over module lattices, since $\mathbf{R}_x \leftarrow \chi^{m \times m}$ is randomly sampled, the distribution of $\mathbf{A}\mathbf{R}_x$ is computationally indistinguishable from uniform over $\mathcal{R}_q^{\kappa \times m}$. The simulated public key is valid and indistinguishable from the authentic $\mathsf{MPK}$.
+
+\textbf{Game 3 (M-LWE Challenge Injection).} $\mathcal{B}$ receives $\ell$ rectangular M-LWE samples $(\mathbf{A}, \{\mathbf{b}^*_j\}_{j=1}^\ell)$ where $\mathbf{A} \in \mathcal{R}_q^{\kappa \times m}$ and $\mathbf{b}^*_j \in \mathcal{R}_q^m$. $\mathcal{B}$ sets the system public matrix as the received $\mathbf{A}$. $\mathcal{B}$ samples a short vector $\mathbf{w} \leftarrow \chi^m$ and sets the global target $\mathbf{u} = \mathbf{A}\mathbf{w} \pmod q$.
+During the challenge phase, $\mathcal{B}$ embeds the M-LWE samples directly into the ciphertext components for $x = \rho^*(j)$:
+\begin{align*}
+    \mathbf{c}_{j,1} &= \begin{bmatrix} \mathbf{I}_m \\ \mathbf{R}_x^\top \end{bmatrix} \mathbf{b}^*_j + \tilde{\mathbf{e}}_{j,1} \in \mathcal{R}_q^{2m} \\
+    c_{j,2} &= \mathbf{w}^\top \mathbf{b}^*_j + \lambda_j + e_{j,2} \in \mathcal{R}_q \\
+    C_0 &= s_0 + K_b \cdot \lfloor q/2 \rceil + e_0 \in \mathcal{R}_q
+\end{align*}
+where $s_0 \leftarrow \mathcal{R}_q$ and $\mathbf{v} = (s_0, v_2, \dots, v_n)^\top \leftarrow \mathcal{R}_q^n$ are sampled uniformly to generate the LSSS shares $\lambda_j = \mathbf{M}^*_j \mathbf{v}$.
+
+\textit{Analysis ($Game_2 \approx Game_3$):} If $\mathbf{b}^*_j$ are authentic M-LWE samples ($\mathbf{b}^*_j = \mathbf{A}^\top \mathbf{s}_j + \mathbf{e}_j$ with $\mathbf{s}_j \in \mathcal{R}_q^\kappa$), the algebraic expansion yields:
+\begin{align*}
+    \mathbf{c}_{j,1} &= \begin{bmatrix} \mathbf{I}_m \\ \mathbf{R}_x^\top \end{bmatrix} (\mathbf{A}^\top \mathbf{s}_j + \mathbf{e}_j) + \tilde{\mathbf{e}}_{j,1} = \begin{bmatrix} \mathbf{A}^\top \mathbf{s}_j \\ \mathbf{R}_x^\top \mathbf{A}^\top \mathbf{s}_j \end{bmatrix} + \text{noise} \\
+    &= [\mathbf{A} \parallel \mathbf{A}\mathbf{R}_x]^\top \mathbf{s}_j + \text{noise} = \mathbf{A}_x^\top \mathbf{s}_j + \text{noise}
+\end{align*}
+Simultaneously, the scalar mask evaluates to:
+\begin{equation*}
+    \mathbf{w}^\top \mathbf{b}^*_j = \mathbf{w}^\top (\mathbf{A}^\top \mathbf{s}_j + \mathbf{e}_j) = (\mathbf{A}\mathbf{w})^\top \mathbf{s}_j + \text{noise} = \langle \mathbf{u}, \mathbf{s}_j \rangle + \text{noise}
+\end{equation*}
+This explicitly constructs the valid ciphertext structure. Thus, Game 3 is computationally identical to Game 2.
+
+\textbf{Game 4 (Random Challenge).} The M-LWE challenger provides uniformly random samples $\mathbf{b}^*_j \leftarrow \mathcal{U}(\mathcal{R}_q^m)$. 
+
+\textit{Analysis ($Game_3 \approx Game_4$):} By the Decisional M-LWE assumption, Game 3 and Game 4 are computationally indistinguishable. In Game 4, since $\mathbf{b}^*_j$ is uniformly random, the matrix-vector products yield uniformly random polynomials over $\mathcal{R}_q$. Consequently, each $c_{j,2}$ perfectly hides its corresponding LSSS share $\lambda_j$. Since $\mathcal{A}$'s queries are subject to $S \not\vdash \mathbb{W}^*$, it cannot satisfy the access matrix $\mathbf{M}^*$. Without sufficient unmasked shares $\lambda_j$, the root secret $s_0$ remains information-theoretically hidden from $\mathcal{A}$. Thus, $C_0$ perfectly masks the chosen AES key $K_b$, yielding $\Pr[\mathcal{A} \text{ wins in } Game_4] = 1/2$.
+
+Therefore, $\mathsf{Adv}^{\mathsf{sIND-CDA}}_{\mathcal{A}}(\lambda) \leq \mathsf{Adv}^{\mathsf{M\text{-}LWE}}_{\mathcal{B}}(\lambda) + \mathsf{negl}(\lambda)$. \hfill $\square$
+
+\subsection{sIND-CHA Security: Resistance to Corrupted TEE Attacks}
+
+In this section, we analyze the system's resilience under the catastrophic assumption of a hardware side-channel compromise. We formally prove that even if a fully malicious CSP (possessing $TK$) successfully extracts the internal hardware masks ($AK$) from the TEE's Enclave Page Cache (EPC), the confidentiality of the outsourced data remains intact. The system exhibits graceful degradation, reducing to the hardness of the base M-LWE problem rather than suffering a catastrophic collapse.
+
+\textbf{Theorem 2.} \textit{If the Decisional M-LWE$_{\kappa, d, q, \chi}$ assumption holds over $\mathcal{R}_q$, the proposed PQ-R-ABE framework is sIND-CHA secure.}
+
+\textit{Proof.} The proof structure is perfectly symmetric to that of Theorem 1. In the sIND-CHA game, the adversary $\mathcal{A}$ simulates the corrupted TEE and the colluding CSP, gaining full access to both $TK_{i,x}$ and $AK_{i,x}$ for queried attributes, but lacks the terminal-isolated user mask $UDK_i$. We proceed via a hybrid argument.
+
+\textbf{Game 0 (Real Game).} This is the authentic sIND-CHA experiment. $\mathcal{A}$ receives $\mathsf{MPK}$, adapts queries to $\mathcal{O}_{\mathsf{KeyGen}}$ obtaining $(TK_{i,x}, AK_{i,x})$, and receives the challenge ciphertext $CT^*$.
+
+\textbf{Game 1 (Smudging via UDK).} The simulator $\mathcal{B}$ circumvents the necessity of generating valid lattice preimages for target attributes. For all key queries, $\mathcal{B}$ explicitly sets the native key $\mathbf{k}_{i,x} = \mathbf{0}$. The hardware mask $AK_{i,x} \leftarrow \chi_{large}^{2m}$ and user mask $UDK_i \leftarrow \chi_{large}^{2m}$ are sampled according to the authentic scheme definition. $\mathcal{B}$ outputs $TK_{i,x} = - UDK_i - AK_{i,x} \pmod q$.
+
+\textit{Analysis ($Game_0 \approx Game_1$):} In the real game (Game 0), the adversary algebraically combines its compromised components to isolate the user mask: $TK_{i,x} + AK_{i,x} = \mathbf{k}_{i,x} - UDK_i$. In Game 1, the combination yields $- UDK_i$. Since the user mask $UDK_i$ is strictly confined to the Data User's terminal (which $\mathcal{A}$ cannot compromise under the sIND-CHA model), $\mathcal{A}$ observes the sum of $\mathbf{k}_{i,x}$ and the high-entropy noise vector $UDK_i$. Since the scheme natively defines $UDK_i \leftarrow \chi_{large}^{2m}$ such that $\sigma_{large} \geq 2^\lambda \cdot ||\mathbf{k}||_{max}$, the Smudging Lemma over $\mathcal{R}_q$ guarantees that the high-variance distribution statistically overwhelms the short vector $\mathbf{k}_{i,x}$. The statistical distance between $\mathbf{k}_{i,x} - UDK_i$ and $- UDK_i$ is bounded by $2^{-\lambda}$. Thus, the adversary's view in Game 1 is statistically indistinguishable from Game 0.
+
+\textbf{Reduction to Rectangular M-LWE.} In Game 1, $\mathcal{B}$ successfully decouples the generation of the transformation key from the master trapdoor $T_{\mathbf{A}}$. At this point, $\mathcal{B}$ can identically apply the Gadget Matrix Embedding (Game 2 of Theorem 1, where $\mathbf{G} \in \mathcal{R}_q^{\kappa \times m}$) to simulate the public matrix without knowing the target attribute trapdoors. Subsequently, $\mathcal{B}$ directly injects the rectangular M-LWE challenge samples $(\mathbf{A} \in \mathcal{R}_q^{\kappa \times m}, \mathbf{b}^*_j \in \mathcal{R}_q^m)$ into the ciphertext components exactly as performed in Game 3 and Game 4 of Theorem 1. The indistinguishability analysis and the information-theoretic hiding of the root secret $s_0$ follow the identical logic.
+
+Therefore, $\mathsf{Adv}^{\mathsf{sIND-CHA}}_{\mathcal{A}}(\lambda) \leq \mathsf{Adv}^{\mathsf{M\text{-}LWE}}_{\mathcal{B}}(\lambda) + \mathsf{negl}(\lambda)$. \hfill $\square$
+
+\subsection{System-Level CCA Rationale}
+We emphasize that the following is an architectural security argument rather than a formal game-based reduction. Native lattice ABE schemes typically require the Fujisaki-Okamoto (FO) transform for CCA security, which inherently doubles the terminal workload via a decrypt-then-re-encrypt consistency check. Our architecture entirely avoids the FO transform by replacing the software-based re-encryption verification with a hardware-enforced validation pipeline. This creates an \textit{algebraic validation gate} where the TEE intercepts and verifies the algebraic structure of each ciphertext before releasing any decryption outcome. Any attempt by a malicious CSP to gain decryption feedback via ciphertext malleability is neutralized through three sequential layers:
+
+\textbf{Layer 1: PIT Interception.} To detect malicious aggregation, the TEE evaluates the algebraic relations of the potentially tampered polynomials submitted by the CSP: $\tilde{\mathbf{c}}_{j,1}(X)$, $\widetilde{TK}_{i,\rho(j)}(X)$, and $\tilde{y}_{PTC}(X)$ over $\mathcal{R}_q = \mathbb{Z}_q[X]/(X^d+1)$. The TEE samples a uniform random challenge $\alpha \leftarrow \mathbb{Z}_q$ and applies Horner's rule to compute the scalar evaluations $v_c^{(j)} = \tilde{\mathbf{c}}_{j,1}(\alpha)$, $v_{TK}^{(j)} = \widetilde{TK}_{i,\rho(j)}(\alpha)$, and $v_y = \tilde{y}_{PTC}(\alpha)$. The validation enforces the equality $v_y \stackrel{?}{\equiv} \sum w_j \langle v_c^{(j)}, v_{TK}^{(j)} \rangle \pmod q$. 
+
+To quantify the reliability, we define the difference polynomial:
+\begin{equation}
+    \Delta(X) = \tilde{y}_{PTC}(X) - \sum_{j \in S_{used}} w_j \langle \tilde{\mathbf{c}}_{j,1}(X), \widetilde{TK}_{i,\rho(j)}(X) \rangle
+\end{equation}
+evaluated modulo $(q, X^d+1)$. If the CSP tampers with the aggregation, the relation is algebraically inconsistent, meaning $\Delta(X)$ is a non-zero polynomial. Since operations strictly reside within $\mathcal{R}_q$, the maximum degree of $\Delta(X)$ is strictly bounded by $d-1$. The validation passes only if the hardware-derived challenge $\alpha$ is a root of $\Delta(X)$, i.e., $\Delta(\alpha) = 0 \pmod q$. Since $q$ is prime, $\mathbb{Z}_q$ is a field; thus, a non-zero polynomial of degree $\leq d-1$ has at most $d-1$ roots. The probability of an adversary successfully bypassing the PIT check is strictly bounded:
+\begin{equation}
+    \Pr[\Delta(\alpha) = 0] \leq \frac{d-1}{q} < \frac{d}{q}
+\end{equation}
+Substituting our post-quantum parameters ($d=256, q \approx 2^{23}$), the bypass probability per query is less than $3.05 \times 10^{-5}$, ensuring a tampering detection rate exceeding $99.996\%$. To completely eliminate the cumulative risk of high-frequency probing attacks over time, this validation mechanism can couple with an intra-enclave failure counter and strict query rate limiting.
+
+\textbf{Layer 2: Channel Isolation.} Even if a malformed ciphertext stochastically evades Layer 1, the TEE directly encapsulates the compensated outcome $PTC'$ within an ML-KEM/AES-GCM session tunnel established with the DU. This cryptographically isolates the intermediate decryption state from the CSP. The malicious CSP cannot observe raw $y'_{PTC}$ values to mount differential extraction attacks against the hardware mask $AK$ via Gaussian elimination. The IND-CCA2 security of the ML-KEM tunnel ensures the CSP observes only obfuscated ciphertexts.
+
+\textbf{Layer 3: Terminal Silent Drop.} Any payload that survives the preceding layers must finally satisfy the AEAD (AES-256-GCM) authentication check at the DU terminal. A modified ciphertext sequence that triggers no PIT failure will inevitably produce an invalid symmetric key $K'_{AES} \neq K_{AES}$, causing the deterministic failure of the AEAD tag verification. The DU responds by silently discarding the payload, leaking zero bits of decryption feedback to the adversary.
+
+Collectively, this three-layer defense establishes a unidirectional information flow where tampering is either deterministically blocked or stochastically trapped, effectively reducing the CCA attack surface to that of a CPA adversary while strictly preserving the $\mathcal{O}(1)$ terminal efficiency.
+
+\subsection{Full-Link Post-Quantum Security Synthesis}
+The framework establishes an end-to-end post-quantum defense, eliminating single points of failure associated with classical primitives.
+\begin{itemize}
+    \item \textbf{Confidentiality (M-LWE):} Access control and data authorization are rooted in the M-LWE problem, which is resistant to Shor's algorithm.
+    \item \textbf{Integrity (ML-DSA):} All revocation instructions and $\mathsf{sMHT}$ states are signed with ML-DSA, preventing quantum-capable CSPs from forging states to launch rollback attacks.
+    \item \textbf{Communication (ML-KEM):} The TEE-DU tunnel utilizes ML-KEM, replacing vulnerable ECDH exchanges and providing IND-CCA2 security.
+    \item \textbf{Payload Sealing (AES-256):} By adopting 256-bit keys, the system maintains a 128-bit security margin against Grover's algorithm for bulk data and sealed EPC states.
+\end{itemize}
+In summary, our architecture provides robust security guarantees in the post-quantum era across all cryptographic layers. While each layer independently employs quantum-resistant primitives, the overall security also depends on the integrity of cross-layer interactions---specifically, the binding between the PIT verification outcome and the ML-KEM tunnel establishment, and the consistency between the TEE state and the terminal AEAD decryption---which are enforced by the TEE's attested execution and the monotonic counter mechanism.
+
+\section{Performance Evaluation}
+
+\subsection{Functionality and Security Comparison}
+Table~\ref{tab:features} summarizes the comparison of various schemes regarding core functionalities and system security. In terms of security, the traditional pairing-based scheme of Li et al.~\cite{Li2024Make} relies on a Trusted Execution Environment (TEE) to resist malicious attacks but lacks post-quantum security. Conventional lattice-based schemes (e.g., RL-ABE~\cite{RLABE}, RLP-ABE~\cite{RLPABE2025}, and Liu et al.~\cite{multiauthority2025}) offer post-quantum resistance; however, they are restricted to the classic Honest-but-Curious threat model, leaving them vulnerable to malicious tampering or collusion attacks by cloud servers. By integrating the post-quantum advantages of the M-LWE construction with the hardware trust anchor of TEE (e.g., SGX), our proposed scheme (PQ-R-ABE) achieves strong security against chosen-ciphertext and decryption attacks (sIND-CDA) under a Malicious threat model.
+
+Regarding revocation mechanisms and granularity, the scheme of Li et al.~\cite{Li2024Make} only supports coarse-grained revocation through user list synchronization. While RL-ABE~\cite{RLABE} and RLP-ABE~\cite{RLPABE2025} support fine-grained attribute revocation via indirect updates and cloud puncturing, respectively, they rely on complex ciphertext updating procedures. In contrast, our scheme adopts the sMHT state synchronization mechanism and extends it to enable fine-grained attribute revocation. By binding user identity and valid attribute sets within the leaf nodes of the sMHT (i.e., $Hash(ID_i || A_i)$) and offloading the attribute subset verification into the TEE, our scheme achieves precise fine-grained attribute revocation. Furthermore, it inherently supports coarse-grained user-level revocation without requiring any modifications to the underlying lattice ciphertexts.
+
+% --- Table 1: Functionality & Security Features ---
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.3}
+\caption{Comparison of Functionality and Security Features}
+\label{tab:features}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|X|X|X|X|X|X|}
+\hline
+\textbf{Scheme} & \textbf{Post-Quantum} & \textbf{Hardware Anchor} & \textbf{Threat Model} & \textbf{Security Model} & \textbf{Revocation Method} & \textbf{Revocation Granularity} \\
+\hline
+Li et al.~\cite{Li2024Make} & $\times$ (Pairing) & TEE (SGX) & Malicious & sIND-ColA & DU List Sync & Coarse-grained \\
+\hline
+RL-ABE~\cite{RLABE} & \checkmark (R-LWE) & $\times$ & Honest-but-Curious & sIND-CPA & Indirect Update & Fine-grained \\
+\hline
+RLP-ABE~\cite{RLPABE2025} & \checkmark (LWE) & $\times$ & Honest-but-Curious & sIND-CPA & Puncturable (CSP) & Fine-grained \\
+\hline
+Liu et al.~\cite{multiauthority2025} & \checkmark (R-LWE) & $\times$(Proxy) & Honest-but-Curious & sIND-CPA & Direct Revocation & Fine-grained \\
+\hline
+\textbf{Ours (PQ-R-ABE)} & \checkmark \textbf{(M-LWE)} & \textbf{TEE (SGX)} & \textbf{Malicious} & \textbf{sIND-CDA} & \textbf{sMHT State Sync} & \textbf{Fine \& Coarse} \\
+\hline
+\end{tabularx}
+\end{table*}
+
+\subsection{Theoretical Analysis}
+
+% ==========================================
+% Table 2: Nomenclature
+% ==========================================
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.3}
+\caption{Nomenclature and Parameter Magnitudes}
+\label{tab:nomenclature}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l X | l X|}
+\hline
+\textbf{Symbol} & \textbf{Description} & \textbf{Symbol} & \textbf{Description} \\
+\hline
+\multicolumn{4}{|c|}{\textbf{System \& Attribute Entities}} \\
+\hline
+$N$ & Maximum number of users in the system & $|U|$ & Total number of global attribute categories \\
+$\ell$ & Number of attributes in the access policy ($|W|$) & $|V|$ & Total number of global attribute values \\
+$|S|$ & Number of attributes possessed by a user & $|I|$ & Number of matched attributes during decryption \\
+$l'$ & Number of attribute categories in policy ($|\overline{W}|$) & $|AA_w|$ & Number of authorities involved in the policy \\
+$|S'|$ & Number of attributes revoked in a single event & $|U_{AA_w}|$ & Number of global categories managed by involved AAs \\
+$|AA_s|$ & Number of authorities managing user attributes & $N_{AA}$ & Total number of attribute authorities in the system \\
+$N_{rev}$ & Number of users affected by attribute revocation & $N_b$ & Number of attributes in the puncture policy \\
+\hline
+\multicolumn{4}{|c|}{\textbf{Dimensions \& Storage Sizes (Magnitude Order: $|\sigma_{pqc\_s}| > |\mathcal{R}_q| > |\mathbb{G}_T| > |\mathbb{G}| \approx |Hash| \approx |\mathbb{Z}_p| \gg |\mathbb{Z}_q|$)}} \\
+\hline
+$m$ & Column dimension of lattice matrix & $|\mathbb{G}|, |\mathbb{G}_T|$ & Size of an element in source/target group \\
+$n$ & LSSS matrix column count / Plaintext bit length & $|\mathcal{R}_q|$ & Size of a ring polynomial element ($\sim$ KB) \\
+$\kappa$ & Module rank of M-LWE & $|\mathbb{Z}_p|, |\mathbb{Z}_q|$ & Size of an integer scalar ($\sim$ Bytes) \\
+$\eta$ & Plaintext block matrix dimension & $|\sigma_{pqc\_s}|$ & Size of a PQC (e.g., ML-DSA) signature ($\sim$ KB) \\
+$|Hash|$ & Output size of cryptographic hash (e.g., 256 bits) & $|n|$ & Size of a nonce or short plaintext element \\
+\hline
+\multicolumn{4}{|c|}{\textbf{Computation Times (Magnitude Order: $T_{BasisDel} \gg T_{samplepre} \gg T_{e} > T_{exp} \gg T_{pqc\_s/v} > T_{poly} \gg T_{scalar} \approx T_{hash} \approx T_{AES}$)}} \\
+\hline
+$T_{BasisDel}$ & Lattice basis delegation time ($\sim$ Seconds) & $T_{poly}$ & Polynomial NTT multiplication ($\sim$ $\mu$s) \\
+$T_{samplepre}$ & Gaussian preimage sampling time ($\sim$ 10-100 ms) & $T_{scalar}$ & Integer/Scalar multiplication ($\sim$ ns) \\
+$T_{e}$ & Bilinear pairing time ($\sim$ ms) & $T_{pqc\_s/v}$ & PQ signature sign/verify time ($\sim$ 10-500 $\mu$s) \\
+$T_{exp}$ & Exponentiation time in group $\mathbb{G}$ ($\sim$ ms) & $T_{AES}$ / $T_{hash}$ & AES-GCM or Hash time ($\sim$ ns, hardware accelerated) \\
+\hline
+\end{tabularx}
+\end{table*}
+
+To objectively evaluate the theoretical performance of the proposed scheme, we conduct a fine-grained complexity analysis under a unified algebraic structure and security baseline. The theoretical overhead is evaluated based on core cryptographic components to directly reflect the computational complexity introduced by the underlying cryptographic primitives. In this analysis, we extract the high-order dominant operations that determine the performance bottleneck while omitting low-order linear operations. Furthermore, the high-dimensional matrix multiplications in LWE-based schemes are equivalently reduced to underlying scalar multiplications ($T_{scalar}$) to ensure fairness across different algebraic structures. The relevant nomenclature and parameter magnitudes are detailed in Table~\ref{tab:nomenclature}.
+
+\subsubsection{Computation Overhead}
+
+% ==========================================
+% Table 3: Computation Overhead
+% ==========================================
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.5}
+\caption{Comparison of Theoretical Computation Overhead}
+\label{tab:computation}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|X|X|X|X|X|X|}
+\hline
+\textbf{Scheme} & \textbf{KeyGen} & \textbf{Encryption} & \textbf{Outsource (PreDec)} & \textbf{Verification} & \textbf{Final Decryption} & \textbf{Revocation} \\
+\hline
+Li et al.~\cite{Li2024Make} & $(2|S|+6)T_{exp} + {}$\newline$2|S|T_{hash}$ & $(3\ell+2)T_{exp} + {}$\newline$\ell T_{hash}$ & $(4|I|+2)T_{e} + {}$\newline$2|I|T_{exp}$ & $2T_{exp} + {}$\newline$2T_{hash}$ & $1T_{exp}$ & $\mathcal{O}(\log N)T_{hash} + {}$\newline$T_{sign}$ \\
+\hline
+RL-ABE~\cite{RLABE} & $|S|m\eta T_{scalar} + {}$\newline$T_{hash}$ & $(\ell m+\eta)T_{poly} + {}$\newline$\ell n T_{scalar}$ & N/A & N/A & $\ell m n \eta T_{scalar}$ & $\mathcal{O}(|S'|m)T_{poly} + {}$\newline$\mathcal{O}(N_{rev}|S'|m\eta){}$\newline${}\cdot T_{scalar}$ \\
+\hline
+RLP-ABE~\cite{RLPABE2025} & $|U|T_{samplepre} + {}$\newline$T_{BasisDel}$ & $\ell T_{samplepre} + {}$\newline$3\ell m n T_{scalar}$ & N/A & N/A & $\ell(3nm+m^2)T_{scalar}$ & $((N_b+1)(mn+n) + {}$\newline${}2\ell m n)T_{scalar}$ \\
+\hline
+Liu et al.~\cite{multiauthority2025} & $(2|S|+|AA_s|)T_{samplepre}$ & $(2\ell m+|AA_w|+l')T_{poly}$ & $(|AA_w|+|U_{AA_w}|{}$\newline${}-l'+\ell)mT_{poly}$ & N/A & $\ell m T_{poly}$ & $\mathcal{O}(|S|m)T_{poly} + {}$\newline$1T_{samplepre}$ \\
+\hline
+\textbf{Ours} & $\mathbf{|S|T_{samplepre} + {}}$\newline$\mathbf{T_{AES}}$ & $\mathbf{(2m+1)\ell \kappa T_{poly} + {}}$\newline$\mathbf{\ell n T_{scalar}}$ & $\mathbf{2\ell m T_{poly}}$ & $\mathbf{2\ell m T_{poly} + {}}$\newline$\mathbf{\log N T_{hash} + {}}$\newline$\mathbf{T_{pqc\_v}}$ & $\mathbf{2m T_{poly} + {}}$\newline$\mathbf{T_{AES}}$ & $\mathbf{\mathcal{O}(\log N)T_{hash} + {}}$\newline$\mathbf{T_{pqc\_s}}$ \\
+\hline
+\multicolumn{7}{p{\dimexpr\textwidth-2\tabcolsep-2\arrayrulewidth\relax}}{\footnotesize \textbf{Notes:} Li et al.~\cite{Li2024Make} scheme parameters are adapted based on its verification and decryption separation. $T_{BasisDel}$ dominates RLP-ABE initialization.}
+\end{tabularx}
+\end{table*}
+
+The theoretical computation overhead of each scheme is summarized in Table~\ref{tab:computation}. The conventional scheme of Li et al.~\cite{Li2024Make} relies heavily on time-consuming bilinear pairings ($T_e$) and group exponentiations ($T_{exp}$). Among the post-quantum candidates, the KGC in RLP-ABE~\cite{RLPABE2025} must execute Gaussian preimage sampling over the massive global attribute universe $|U|$ during initialization, limiting its scalability. Moreover, its decryption process involves high-dimensional matrix multiplications, resulting in an overhead of up to $\ell(3nm+m^2)T_{scalar}$. The terminal decryption of RL-ABE~\cite{RLABE} still requires matrix-scalar multiplications bounded by the policy complexity $\ell$ ($\ell m n \eta T_{scalar}$). Similarly, the decryption complexity of Liu et al.~\cite{multiauthority2025} is linearly proportional to the access policy ($\ell m T_{poly}$). 
+
+In contrast, our proposed scheme (PQ-R-ABE) employs a TEE-assisted three-party key split mechanism, restraining the KGC's preimage sampling solely to the user's possessed attribute set ($|S| T_{samplepre}$). Furthermore, the terminal decryption is strictly compressed into a polynomial vector inner product and symmetric decryption, yielding a time complexity of $2m T_{poly} + T_{AES}$. This guarantees a decryption overhead that is completely independent of the number of access policy attributes.
+
+\subsubsection{Storage and Communication Overhead}
+Table~\ref{tab:storage} presents the theoretical storage and communication overhead. Constrained by the standard LWE construction, the ciphertext components of RLP-ABE~\cite{RLPABE2025} expand into massive $n \times m$ matrices, leading to substantial ciphertext sizes. When attribute revocation occurs, traditional schemes such as RL-ABE~\cite{RLABE} and RLP-ABE~\cite{RLPABE2025} necessitate the generation and transmission of bulky update keys or punctured ciphertexts proportional to the underlying lattice dimension, incurring high communication costs. 
+
+By leveraging the M-LWE construction, our scheme maintains ciphertexts in the form of lightweight one-dimensional polynomial vectors. Regarding terminal storage, the Data User only needs to securely preserve a single global short mask ($2m|\mathcal{R}_q|$). During the revocation phase, our scheme introduces an sMHT-based state synchronization mechanism. The KGC only needs to transmit the Merkle tree path of the updated node and an ML-DSA signature ($\mathcal{O}(\log N)|Hash| + |\sigma_{pqc\_s}|$) to the TEE enclave. This thoroughly bypasses ciphertext re-encryption and terminal key updates, thereby realizing both fine- and coarse-grained revocation with minimal communication overhead.
+
+% ==========================================
+% Table 4: Storage Overhead
+% ==========================================
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.5}
+\caption{Comparison of Theoretical Storage and Communication Overhead}
+\label{tab:storage}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|X|X|X|X|}
+\hline
+\textbf{Scheme} & \textbf{Master Public Key (MPK)} & \textbf{Secret Key (SK)} & \textbf{Ciphertext (CT)} & \textbf{Revocation} \\
+\hline
+Li et al.~\cite{Li2024Make} & $2|\mathbb{G}| + |\mathbb{G}_T|$ & $1|\mathbb{Z}_p|$ & $(2\ell+1)|\mathbb{G}| + |\mathbb{G}_T| + |n|$ & $\mathcal{O}(\log N)|Hash|$ \\
+\hline
+RL-ABE~\cite{RLABE} & $(|U|m+\eta)|\mathcal{R}_q|$ & $(|S|m+1)|\mathcal{R}_q|$ & $(\ell m+\eta)|\mathcal{R}_q|$ & $\mathcal{O}(N_{rev}(m+1))|\mathcal{R}_q|$ \\
+\hline
+RLP-ABE~\cite{RLPABE2025} & $2mn|\mathbb{Z}_q|$ & $(|U|m+1)|\mathbb{Z}_q|$ & $(2\ell m n+n)|\mathbb{Z}_q|$ & $(N_b+1)m|\mathbb{Z}_q|$ \\
+\hline
+Liu et al.~\cite{multiauthority2025} & $((N_{AA}+|U|+2|V|)m){}$\newline$|\mathcal{R}_q|$ & $|S|m|\mathcal{R}_q|$ & $((|AA_w|+2\ell+|U_{AA_w}|)m){}$\newline$|\mathcal{R}_q|$ & $\mathcal{O}(m)|\mathcal{R}_q|$ \\
+\hline
+\textbf{Ours} & $\mathbf{(\kappa m+\kappa)|\mathcal{R}_q|}$ & $\mathbf{2m|\mathcal{R}_q|}$ & $\mathbf{(2\ell m+\ell+1){}}$\newline$\mathbf{|\mathcal{R}_q|}$ & $\mathbf{\mathcal{O}(\log N)|Hash| + {}}$\newline$\mathbf{|\sigma_{pqc\_s}|}$ \\
+\hline
+\end{tabularx}
+\end{table*}
+
+\subsection{Experimental Results and Discussion}
+In this section, we comprehensively evaluate the practical performance of our proposed verifiable outsourced CP-ABE scheme based on MLWE. We implement both our scheme and a standard M-LWE-based CP-ABE (Baseline) to demonstrate the efficiency gains on the user side and the acceptable overhead introduced by the TEE-based verification mechanism.
+
+\subsubsection{Implementation Environment and Parameter Selection}
+Our experimental setup simulates a real-world Cloud-Terminal architecture. The Cloud Service Provider (CSP) and the Trusted Execution Environment (TEE) are deployed on an Alibaba Cloud SGX-enabled instance. The instance (ecs.c7t.large, 4 vCPUs, 8~GB RAM) runs Ubuntu 22.04 LTS with Intel SGX SDK 2.29 and SGX PSW 2.29. The entire cryptographic framework is implemented in C++17. To accurately capture the real-world overhead of memory isolation, the SGX enclave is compiled and executed in Hardware Mode (SGX\_MODE=HW) with Release optimizations (SGX\_DEBUG=0).
+
+To achieve a post-quantum security level equivalent to AES-256 and strictly align with the NIST Post-Quantum Cryptography standardization, our underlying lattice parameters are instantiated identically to ML-DSA. The polynomial ring dimension is set to $d = 256$, with the module rank $\kappa = 3$ and the matrix width conservatively set to $m = 128 > (\kappa + 1)\log_2 q$ to ensure statistical indistinguishability under the Leftover Hash Lemma (LHL). The modulus is chosen as the Dilithium prime $q = 8380417$ ($q \approx 2^{23}$), which satisfies $q \equiv 1 \pmod{2d}$, providing the necessary 512-th primitive roots of unity for Number Theoretic Transform (NTT) acceleration. The plaintext message space simulates a 256-bit symmetric key, encoded as a binary vector $\{0, 1\}^{256}$, which is mapped to the lattice using the standard $\lfloor q/2 \rfloor$ scaling factor. Furthermore, the underlying post-quantum primitives for the secure channel and revocation checks are supported by liboqs, integrating ML-KEM-768 and ML-DSA-65.
+
+\textbf{Decryption Correctness and Noise Bound:} The decryption process in our scheme requires aggregating $\ell$ rows of the access policy, yielding an accumulated noise term $E_{agg} = \sum_{j \in S} w_j \cdot e_{j}$. Assuming the initial noise $e_{j}$ is sampled from a discrete Gaussian distribution with a small bound $B \approx 100$, the aggregated error is bounded by $\ell \cdot w_{max} \cdot B$. Given our large modulus $q = 8380417$, the decryption threshold $q/4 \approx 2.09 \times 10^6$ provides a massive noise tolerance margin. Even for a highly complex policy with $\ell = 100$, the maximum aggregated noise is approximately $10^4$, which remains strictly bounded well below $q/4$. This mathematical margin guarantees a negligible decryption failure probability in our overall evaluations.
+
+\subsubsection{Performance Analysis}
+To evaluate the computational overhead and scalability of the proposed scheme, we conduct comprehensive benchmarks across varying access policy complexities ($\ell \in [10, 100]$). All components are executed under a unified server environment, with each data point representing the average of 1000 iterations to eliminate system noise.
+
+To establish a rigorous comparative baseline, we evaluate two distinct functional configurations:
+\begin{enumerate}
+    \item \textbf{Baseline Scheme:} A conventional M-LWE CP-ABE construction without cryptographic key splitting, where the full lattice-based decryption algorithm is executed monolithically.
+    \item \textbf{Proposed Scheme:} Incorporates our 3-way key-splitting framework, distributing the decryption workflow into outsourced homomorphic aggregation, enclave verification, and terminal rounding.
+\end{enumerate}
+
+% ==========================================
+% Figure 1: Key Generation and Decryption Overhead
+% ==========================================
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{evaluation_results.pdf}
+    \caption{Comprehensive evaluation of the computational overhead across varying access policy complexities ($\ell$). (a) The one-time key generation overhead introduced by the 3-way transformation split. (b) Component-wise execution time breakdown, illustrating the computational shift from the terminal to the cloud and TEE. (c) Terminal decryption efficiency highlighting the constant $\mathcal{O}(1)$ workload for the Data User.}
+    \label{fig:eval_decryption}
+\end{figure*}
+
+% ==========================================
+% Figure 2: System Macros, Primitives, and Storage
+% ==========================================
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{system_overheads_new.pdf}
+    \caption{Evaluation of system-level macros, cryptographic primitives, and storage scalability. (a) Execution time comparison of macro operations, plotted on a logarithmic scale to highlight the microsecond-level efficiency of the sMHT revocation. (b) Execution time of fixed post-quantum and symmetric cryptographic primitives. (c) Storage scalability demonstrating the constraint of ciphertext expansion to the CSP, maintaining an $\mathcal{O}(1)$ storage footprint for the terminal user.}
+    \label{fig:eval_system}
+\end{figure*}
+
+\textbf{Setup and Encryption Cost:} As illustrated in Fig.~\ref{fig:eval_system}(a), the execution time of the setup phase in the proposed scheme is identical to that of the Baseline scheme, remaining stable at approximately 0.98~ms. During the data encryption phase, both schemes exhibit a similar performance trajectory, requiring approximately 858.26~ms at $\ell=100$. This confirms that the introduction of the outsourcing and verification mechanisms does not impose additional computational burdens on the DO side.
+
+\textbf{Key Generation Overhead:} As shown in Fig.~\ref{fig:eval_decryption}(a), the execution time of the KeyGen phase in our scheme is approximately $1.9\times$ slower than the Baseline scheme, requiring 132.89~ms compared to 69.66~ms at $\ell=100$. This overhead increment stems from the additional Gaussian sampling required for generating the TEE defense mask $AK$, alongside the execution of the 3-way transformation split. As a one-time system initialization step, this offline computational trade-off effectively reduces subsequent processing complexities for the decryption phase.
+
+\textbf{Decryption Component Breakdown and Efficiency:} The performance comparison of the decryption phase is depicted in Fig.~\ref{fig:eval_decryption}(b) and Fig.~\ref{fig:eval_decryption}(c). In the Baseline scheme, the entire decryption cost scales linearly with the policy complexity $\ell$, growing from 23.59~ms at $\ell=10$ to 231.73~ms at $\ell=100$. 
+The proposed scheme decouples the decryption process:
+\begin{itemize}
+    \item \textbf{CSP Aggregation (\texttt{CSP\_Aggr}):} Execution time scales linearly with $\ell$, reaching 238.18~ms at $\ell=100$, closely matching the Baseline trend.
+    \item \textbf{TEE Verification (\texttt{TEE\_Proc}):} To prevent large-scale ciphertext matrices from being loaded directly into the constrained 128~MB EPC memory, a streaming strategy is adopted. Accompanied by the necessary hardware-level ECALL context switches, it exhibits a distinct linear time overhead, reaching 370.50~ms at $\ell=100$.
+    \item \textbf{Terminal Decryption (\texttt{DU\_Dec}):} By offloading the heavy algebraic operations, the DU's workload is simplified to scalar rounding operations. Regardless of the value of $\ell$, the decryption cost at the DU stage remains constant at approximately 2.27~ms. This outcome empirically validates the theoretical strictly constant $\mathcal{O}(1)$ computational complexity with respect to the number of policy attributes achieved at the DU terminal.
+\end{itemize}
+
+\textbf{Revocation Mechanism Efficiency:} The proposed scheme utilizes a sparse Merkle Hash Tree (sMHT) to manage system state revocations. As shown in Fig.~\ref{fig:eval_system}(a), for an sMHT with a depth of $H=20$, the state verification step requires a mere 153.4~$\mu$s. A tree height of $H=20$ provides sufficient capacity to support $2^{20}$ entities, and the update complexity scales strictly at $\mathcal{O}(\log N)$, demonstrating that the revocation overhead is independent of the access policy complexity $\ell$ or the size of the outsourced ciphertext payload.
+
+\subsubsection{System Primitives and Storage Scalability}
+We evaluate the fixed cryptographic primitives integrated within our framework. As shown in Fig.~\ref{fig:eval_system}(b), the core operations for establishing the post-quantum secure channel using ML-KEM-768 require between 12.7~$\mu$s and 30.1~$\mu s$. Bulk data encryption and decryption utilizing AES-256-GCM for a 1~MB payload cost 230.2~$\mu$s and 235.6~$\mu$s, respectively. These microsecond-level primitive executions represent a negligible fraction of the system workload.
+
+Regarding the theoretical storage overhead, as illustrated in Fig.~\ref{fig:eval_system}(c), when configured to $d=256$ and $q \approx 2^{23}$, the storage requirement for a single polynomial element is $\approx 1$~KB. As the number of attributes $\ell$ scales to 100, the outsourced ciphertext matrix stored at the CSP expands linearly, reaching approximately 18.4~MB. In sharp contrast, the Data User (DU) only needs to preserve the short-format global mask $UDK$, whose footprint remains constant at $2m|\mathcal{R}_q| \approx 0.18$~MB. This confirms that the system successfully restricts ciphertext volume expansion to the cloud infrastructure, maintaining an $\mathcal{O}(m)$ (i.e., strictly $\mathcal{O}(1)$ with respect to $\ell$) storage footprint for the terminal.
+
+\section{Conclusion}
+This paper presented PQ-R-ABE, a hardware-assisted full-link post-quantum architecture for attribute-based data access control in cloud-aided IoT. The framework addresses the tension between the expressive power of lattice-based CP-ABE and the constraints of resource-limited terminals through systematic decoupling of cryptographic workloads across three trust domains.
+
+The core contributions are: (i)~3-way lattice key splitting that partitions native secret keys into three additive shares, ensuring that compromise of any single share reveals no information about the underlying secret and that full TEE side-channel leakage degrades security to standard M-LWE hardness rather than causing complete collapse; (ii)~a streaming Schwartz-Zippel PIT protocol that verifies outsourced lattice aggregations in $\mathcal{O}(1)$ enclave memory, detecting cloud tampering with overwhelming probability; and (iii)~an sMHT-based revocation mechanism achieving fine- and coarse-grained revocation in $\mathcal{O}(\log N)$ time with zero ciphertext expansion. We formally proved sIND-CDA and sIND-CHA security, and demonstrated that system-level CCA robustness is achieved without the Fujisaki-Okamoto transform via a three-layer hardware-enforced defense.
+
+Experimental evaluation on an SGX-enabled Alibaba Cloud instance (ecs.c7t.large) with AES-256 equivalent parameters confirmed that terminal decryption is $\mathcal{O}(1)$ at $\approx 2.27$~ms independent of policy size, sMHT revocation completes in $153.4$~$\mu$s, and terminal key storage remains constant at $0.18$~MB. These results demonstrate that post-quantum fine-grained access control with secure computation offloading and hardware-anchored revocation is practically attainable for resource-constrained IoT deployments.
+
+%\section*{Acknowledgments}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+
+\end{document}
+
+
